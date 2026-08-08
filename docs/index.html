@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Immune Checkpoint Genes in Pheochromocytoma/Paraganglioma — an independent screen</title>
+<meta name="description" content="A systematic screen of seven immune checkpoint genes against progression-free survival in TCGA-PCPG, with a follow-up hypoxia analysis. Open data and code." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧬</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    color-scheme: light;
+    --plane:      #f9f9f7;
+    --surface:    #fcfcfb;
+    --ink:        #0b0b0b;
+    --ink-2:      #52514e;
+    --ink-3:      #898781;
+    --grid:       #e1e0d9;
+    --axis:       #c3c2b7;
+    --border:     rgba(11,11,11,0.10);
+    --brand:      #0d5c56;
+    --brand-ink:  #ffffff;
+    --warn:       #a5680c;
+    --warn-bg:    #fdf1da;
+    --c-blue:     #2a78d6;
+    --c-orange:   #eb6834;
+    --c-aqua:     #1baf7a;
+    --c-yellow:   #b6810a;
+    --c-magenta:  #d15c8b;
+    --c-green:    #1a7a1a;
+    --c-violet:   #4a3aa7;
+    --c-red:      #e34948;
+    --div-pos:    #e34948;
+    --div-neg:    #2a78d6;
+    --div-mid:    #f0efec;
+    --shadow:     0 1px 2px rgba(11,11,11,0.06), 0 8px 24px -12px rgba(11,11,11,0.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --plane:      #0d0d0d;
+      --surface:    #1a1a19;
+      --ink:        #ffffff;
+      --ink-2:      #c3c2b7;
+      --ink-3:      #8f8d86;
+      --grid:       #2c2c2a;
+      --axis:       #383835;
+      --border:     rgba(255,255,255,0.12);
+      --brand:      #4fc4b8;
+      --brand-ink:  #05201d;
+      --warn:       #e8b74f;
+      --warn-bg:    #2c2411;
+      --c-blue:     #3987e5;
+      --c-orange:   #d95926;
+      --c-aqua:     #199e70;
+      --c-yellow:   #c98500;
+      --c-magenta:  #d55181;
+      --c-green:    #2fa02f;
+      --c-violet:   #9085e9;
+      --c-red:      #e66767;
+      --div-pos:    #e66767;
+      --div-neg:    #3987e5;
+      --div-mid:    #383835;
+      --shadow:     0 1px 2px rgba(0,0,0,0.4), 0 8px 24px -12px rgba(0,0,0,0.6);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --plane:      #0d0d0d;
+    --surface:    #1a1a19;
+    --ink:        #ffffff;
+    --ink-2:      #c3c2b7;
+    --ink-3:      #8f8d86;
+    --grid:       #2c2c2a;
+    --axis:       #383835;
+    --border:     rgba(255,255,255,0.12);
+    --brand:      #4fc4b8;
+    --brand-ink:  #05201d;
+    --warn:       #e8b74f;
+    --warn-bg:    #2c2411;
+    --c-blue:     #3987e5;
+    --c-orange:   #d95926;
+    --c-aqua:     #199e70;
+    --c-yellow:   #c98500;
+    --c-magenta:  #d55181;
+    --c-green:    #2fa02f;
+    --c-violet:   #9085e9;
+    --c-red:      #e66767;
+    --div-pos:    #e66767;
+    --div-neg:    #3987e5;
+    --div-mid:    #383835;
+    --shadow:     0 1px 2px rgba(0,0,0,0.4), 0 8px 24px -12px rgba(0,0,0,0.6);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--plane);
+    color: var(--ink);
+    font-family: 'Public Sans', system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--brand); color: var(--brand-ink); }
+  a { color: var(--brand); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  h1, h2, h3 { font-family: 'Newsreader', Georgia, serif; font-weight: 500; text-wrap: balance; margin: 0; }
+  code, .mono, .num { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+  .prose { max-width: 700px; }
+  .prose p { color: var(--ink-2); }
+  .prose p + p { margin-top: 1em; }
+
+  /* --- nav --- */
+  nav.top {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--plane) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  nav.top .wrap { display: flex; align-items: center; gap: 20px; height: 52px; max-width: 1040px; }
+  nav.top .brand-mark { font-family: 'Newsreader', serif; font-weight: 600; font-size: 17px; white-space: nowrap; color: var(--ink); text-decoration: none; }
+  nav.top .brand-mark em { color: var(--brand); font-style: normal; }
+  nav.top .links { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; font-size: 13.5px; }
+  nav.top .links::-webkit-scrollbar { display: none; }
+  nav.top .links a { color: var(--ink-2); text-decoration: none; white-space: nowrap; padding: 4px 0; }
+  nav.top .links a:hover { color: var(--ink); }
+
+  main { max-width: 1040px; margin: 0 auto; }
+
+  /* --- hero --- */
+  .hero { padding: 56px 24px 40px; }
+  .eyebrow {
+    font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--brand); font-weight: 600; margin-bottom: 14px; display: block;
+  }
+  .hero h1 { font-size: clamp(28px, 4.4vw, 42px); line-height: 1.15; max-width: 820px; }
+  .hero .thesis { max-width: 700px; font-size: 18px; color: var(--ink-2); margin-top: 18px; }
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 32px; max-width: 720px; }
+  .stat { background: var(--surface); padding: 16px 18px; }
+  .stat .v { font-family: 'Newsreader', serif; font-size: 26px; font-weight: 500; }
+  .stat .l { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .byline { margin-top: 28px; font-size: 13.5px; color: var(--ink-3); }
+
+  section { padding: 48px 24px; border-top: 1px solid var(--border); }
+  section > .wrap, section.full { max-width: 1040px; }
+  .section-head { max-width: 700px; margin-bottom: 28px; }
+  .section-kicker { font-size: 12.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; margin-bottom: 8px; display: block; }
+  .section-head h2 { font-size: clamp(22px, 3vw, 28px); }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+  .chart-card { padding: 20px 20px 12px; margin-top: 20px; }
+  .chart-card .chart-title { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .chart-card .chart-sub { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+
+  /* --- badges --- */
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+  .badge.muted { background: color-mix(in srgb, var(--ink-3) 14%, transparent); color: var(--ink-2); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+
+  /* --- pipeline steps --- */
+  .steps { list-style: none; margin: 20px 0 0; padding: 0; counter-reset: step; display: grid; gap: 10px; }
+  .steps li { counter-increment: step; display: flex; gap: 14px; align-items: baseline; font-size: 14.5px; color: var(--ink-2); }
+  .steps li::before { content: counter(step); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--brand); border: 1px solid var(--border); border-radius: 50%; width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
+
+  /* --- tabs --- */
+  .tabbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .tab {
+    font-family: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2);
+    background: transparent; border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px 6px 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--plane); border-color: var(--ink); }
+  .tab[aria-selected="true"] .chip-p { opacity: 0.75; }
+  .tab:hover:not([aria-selected="true"]) { border-color: var(--ink-3); color: var(--ink); }
+
+  svg text { font-family: 'Public Sans', sans-serif; fill: var(--ink-2); }
+  .axis-line { stroke: var(--axis); stroke-width: 1; }
+  .grid-line { stroke: var(--grid); stroke-width: 1; }
+  .tick-label { font-size: 11px; fill: var(--ink-3); }
+
+  .legend-row { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); margin-top: 10px; }
+  .legend-row .key { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-row .key .swatch { width: 14px; height: 2px; border-radius: 2px; }
+  .legend-row .key .swatch.dashed { background-image: linear-gradient(to right, currentColor 50%, transparent 50%); background-size: 6px 2px; height: 2px; }
+
+  .tooltip {
+    position: absolute; pointer-events: none; z-index: 20;
+    background: var(--ink); color: var(--plane); font-size: 12.5px; line-height: 1.5;
+    border-radius: 8px; padding: 8px 10px; box-shadow: var(--shadow); opacity: 0; transform: translate(-50%, -100%);
+    transition: opacity 80ms ease; white-space: nowrap;
+  }
+  :root[data-theme="dark"] .tooltip, @media (prefers-color-scheme: dark) { }
+  .tooltip .tt-row { display: flex; gap: 10px; justify-content: space-between; }
+  .tooltip .tt-val { font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
+  .tooltip .tt-label { color: color-mix(in srgb, var(--plane) 65%, transparent); }
+  .tooltip .tt-head { font-weight: 600; margin-bottom: 4px; }
+
+  /* --- table --- */
+  .table-scroll { overflow-x: auto; margin-top: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  table.results { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 680px; }
+  table.results th, table.results td { padding: 10px 14px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.results th:first-child, table.results td:first-child { text-align: left; }
+  table.results thead th { color: var(--ink-3); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; cursor: pointer; user-select: none; }
+  table.results thead th:hover { color: var(--ink); }
+  table.results thead th.sorted::after { content: " ↓"; }
+  table.results thead th.sorted.asc::after { content: " ↑"; }
+  table.results tbody tr:last-child td { border-bottom: none; }
+  table.results tbody tr:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  table.results .gene-cell { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  table.results .gene-cell .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+  /* --- heatmap --- */
+  .heat-wrap { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; margin-top: 20px; }
+  .heat-scale { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-3); margin-top: 12px; }
+  .heat-scale .bar { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--div-neg), var(--div-mid), var(--div-pos)); }
+
+  footer { padding: 44px 24px 64px; border-top: 1px solid var(--border); }
+  footer .wrap { max-width: 1040px; }
+  footer h3 { font-size: 15px; margin-bottom: 10px; }
+  footer .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; }
+  footer p, footer li { color: var(--ink-3); font-size: 13px; line-height: 1.7; }
+  footer ul { list-style: none; padding: 0; margin: 0; }
+  footer .cite { font-size: 12.5px; color: var(--ink-3); }
+  footer .bottom { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--ink-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+  .pull { border-left: 3px solid var(--brand); padding-left: 18px; margin: 24px 0; font-family: 'Newsreader', serif; font-size: 19px; font-style: italic; color: var(--ink); max-width: 640px; }
+
+  @media (max-width: 640px) {
+    .hero { padding: 40px 20px 32px; }
+    section { padding: 36px 20px; }
+    table.results { font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <a class="brand-mark" href="#top"><em>PCPG</em> Checkpoint Screen</a>
+    <div class="links">
+      <a href="#background">Background</a>
+      <a href="#methods">Methods</a>
+      <a href="#results">Results</a>
+      <a href="#hypoxia">Hypoxia</a>
+      <a href="#limitations">Limitations</a>
+      <a href="#data-code">Data &amp; code</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap" style="padding:0; max-width:1040px;">
+      <span class="eyebrow">Independent research · cancer genomics</span>
+      <h1>Do immune checkpoint genes track progression-free survival in pheochromocytoma and paraganglioma?</h1>
+      <p class="thesis">A systematic screen of seven checkpoint genes in TCGA-PCPG found <strong>no gene surviving correction for multiple testing</strong> — an honest null result. A follow-up analysis found something more durable: checkpoint gene expression is <strong>robustly structured by tumor hypoxia state</strong>, independent of the survival question.</p>
+      <div class="stat-row">
+        <div class="stat"><div class="v tabular">178</div><div class="l">patients (TCGA-PCPG)</div></div>
+        <div class="stat"><div class="v tabular">20</div><div class="l">progression events</div></div>
+        <div class="stat"><div class="v tabular">7</div><div class="l">checkpoint genes screened</div></div>
+        <div class="stat"><div class="v tabular">0</div><div class="l">survive BH correction</div></div>
+      </div>
+      <p class="byline">Part of an independent research portfolio · data pulled from cBioPortal, 2026-07-23 · code and raw data openly available below</p>
+    </div>
+  </div>
+
+  <section id="background">
+    <div class="wrap section-and-prose">
+      <div class="section-head">
+        <span class="section-kicker">01 · Background</span>
+        <h2>Why PCPG, and why these seven genes</h2>
+      </div>
+      <div class="prose">
+        <p>Immune checkpoint therapy works by releasing brakes the tumor puts on the immune system — <strong>PD-L1</strong> is the best known of those brakes, and it's the only one that's been studied in any depth in pheochromocytoma and paraganglioma (PCPG), a rare adrenal/neuroendocrine cancer. A 2024 <em>Endocrine Reviews</em> synthesis of the field states plainly that "most studies have focused exclusively on PD-L1/PD-L2" — the other checkpoint molecules are largely untested here, even though they're established therapeutic targets in other cancers.</p>
+        <p>This project screened six additional checkpoint genes alongside PD-L1 (<code>CD274</code>) for an association with progression-free survival: <code>PDCD1</code> (PD-1), <code>TIGIT</code>, <code>LAG3</code>, <code>VSIR</code> (VISTA), <code>CD276</code> (B7-H3), and <code>HHLA2</code>. PCPG itself is a deliberately-chosen setting: it's a clean, well-curated TCGA cohort, and its checkpoint literature is thin enough that even a negative, well-powered result is worth publishing.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="methods">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-kicker">02 · Methods</span>
+        <h2>Cohort, pipeline, and why PFS instead of overall survival</h2>
+      </div>
+      <div class="prose">
+        <p>Data: TCGA-PCPG, PanCancer Atlas (<code>pcpg_tcga_pan_can_atlas_2018</code>), pulled live via the public cBioPortal REST API. 178 patients, zero excluded — no missing data in any field used. Outcome: <strong>progression-free survival (PFS)</strong>, not overall survival — OS had only 5 deaths across 178 patients, too few to analyze; PFS has 20 events, which is still modest but workable.</p>
+      </div>
+      <ol class="steps">
+        <li>Pull mRNA expression (RNA-seq V2, RSEM batch-normalized) for the 7 genes and merge with clinical data (PFS status/months, hypoxia scores, age, sex)</li>
+        <li>Median-split each gene into High/Low expression groups; fit Kaplan–Meier curves; log-rank test per gene</li>
+        <li>Benjamini–Hochberg correction across the 7 genes (FDR = 0.05)</li>
+        <li>Sensitivity check: univariate Cox regression on continuous, log2-transformed, standardized expression — one gene per model (20 events limits how many predictors any model can support)</li>
+        <li>Independent verification pass: gene IDs cross-checked against NCBI Gene, sample counts recomputed from scratch, group-labeling sanity checks, a second lifelines function cross-validating the top result</li>
+        <li>Follow-up: a PCA-derived composite checkpoint score, and correlation of each gene against three published hypoxia signature scores (BUFFA, RAGNUM, WINTER)</li>
+      </ol>
+      <p class="chart-sub" style="margin-top:16px;">Software: Python 3.14.6 · pandas 2.3.3 · lifelines 0.30.3 · matplotlib 3.11.1. Full scripts linked in Data &amp; code below.</p>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-kicker">03 · Results — the screen</span>
+        <h2>No gene survives correction — CD276 comes closest</h2>
+      </div>
+      <div class="prose">
+        <p>Raw log-rank p-values ranged from 0.045 (PDCD1) to 0.89 (HHLA2). After Benjamini–Hochberg correction for testing 7 genes, the best adjusted q-value was 0.19 — well above the 0.05 bar. A continuous-expression Cox regression, run as a sensitivity check, told a consistent story: <strong>CD276 (B7-H3)</strong> is the most stable candidate across both methods (its 95% CI excludes 1.0), while PDCD1's raw significance didn't hold up once expression was treated continuously.</p>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-title">Cox hazard ratios, continuous expression (95% CI)</div>
+        <div class="chart-sub">Log scale · dotted line = no effect (HR = 1) · filled dot = CI excludes 1</div>
+        <div id="forest-chart"></div>
+        <div class="legend-row">
+          <span class="key"><span class="swatch" style="background:var(--div-pos)"></span>Higher expression → more progression risk (HR&nbsp;&gt;&nbsp;1)</span>
+          <span class="key"><span class="swatch" style="background:var(--div-neg)"></span>Higher expression → less progression risk (HR&nbsp;&lt;&nbsp;1)</span>
+        </div>
+      </div>
+
+      <div class="card chart-card" style="margin-top:24px;">
+        <div class="chart-title">Kaplan–Meier curves by expression group</div>
+        <div class="chart-sub">Median split · select a gene</div>
+        <div class="tabbar" id="km-tabs" role="tablist"></div>
+        <div id="km-chart"></div>
+        <div class="legend-row" id="km-legend"></div>
+      </div>
+
+      <p class="prose" style="margin-top:24px; color:var(--ink-2); max-width:700px;">The PC1 composite score in the tab list above combines all 7 genes via PCA (unsupervised — built without looking at survival, so there's no risk of tuning it to the outcome). It explained only 34% of the genes' shared variance and showed no survival association either (log-rank p=0.44) — the 7 genes don't move together as a strong shared program, so combining them doesn't recover a hidden signal.</p>
+
+      <div class="table-scroll">
+        <table class="results" id="results-table">
+          <thead>
+            <tr>
+              <th data-key="gene">Gene</th>
+              <th data-key="logrank_p">Log-rank p</th>
+              <th data-key="bh_adjusted_p_lr">BH q</th>
+              <th data-key="cox_hr">Cox HR (95% CI)</th>
+              <th data-key="cox_p">Cox p</th>
+              <th data-key="bh_adjusted_p_cox">Cox BH q</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="hypoxia">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-kicker">04 · Results — the hypoxia follow-up</span>
+        <h2>Checkpoint expression tracks tumor hypoxia state</h2>
+      </div>
+      <div class="prose">
+        <p>PCPG is defined by molecular subtypes, one of which — "pseudohypoxic" — has independently been linked to PD-L1/PD-L2 upregulation in prior work. We tested this directly using three published hypoxia signature scores already in the TCGA clinical data. Because this uses the full 178-patient cohort rather than being limited to 20 survival events, it's much better powered than the survival screen above — and <strong>12 of 21 gene-by-hypoxia-score correlations survive correction.</strong></p>
+        <p><strong>CD274 (PD-L1) runs against the grain of the other genes</strong>: it's <em>higher</em> in less-hypoxic tumors, while CD276, PDCD1, and VSIR are all <em>higher</em> in more-hypoxic tumors. And when CD276's survival association is re-tested adjusting for hypoxia score, it barely moves (HR 1.65 → 1.61) — its link to progression risk isn't just a hypoxia proxy.</p>
+      </div>
+
+      <div class="heat-wrap">
+        <div class="card chart-card" style="flex:1; min-width:320px;">
+          <div class="chart-title">Gene expression vs. hypoxia score (Spearman ρ)</div>
+          <div class="chart-sub">N = 178 · BH-corrected across all 21 pairs · bordered cell = significant (q &lt; 0.05)</div>
+          <div id="heatmap-chart"></div>
+          <div class="heat-scale"><span>− (anti-correlated)</span><span class="bar"></span><span>+ (pro-correlated)</span></div>
+        </div>
+        <div class="card chart-card" style="flex:1; min-width:280px;">
+          <div class="chart-title">CD276 progression-risk, adjusted for hypoxia</div>
+          <div class="chart-sub">Cox hazard ratio, before vs. after adding BUFFA hypoxia score as a covariate</div>
+          <div id="adjust-chart"></div>
+          <p class="chart-sub" style="margin-top:14px; line-height:1.6;">PDCD1 and CD274 both weaken once hypoxia is accounted for — consistent with hypoxia partially explaining their raw associations. Exploratory: two predictors on 20 events is at the edge of the usual events-per-predictor guideline.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="limitations">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-kicker">05 · Limitations</span>
+        <h2>Why this should be read as a hypothesis, not a conclusion</h2>
+      </div>
+      <div class="prose">
+        <p>The most important caveat isn't about method choice — it's about the data itself. <strong>Liu et al. 2018</strong> (<em>Cell</em>, the official TCGA Pan-Cancer Clinical Data Resource) explicitly flags <strong>all four</strong> TCGA-PCPG survival endpoints — OS, DSS, DFI, and PFI — as <strong>not recommended for use</strong>, citing short follow-up and small event counts (179 cases, only 21 PFI events in their table — matching this cohort almost exactly). TCGA's own curators consider this cohort's follow-up too immature for confident survival conclusions on any endpoint, independent of which statistical or machine-learning method is applied to it.</p>
+        <p>Other limitations: a single cohort with no external replication; PCPG's immune microenvironment has been described elsewhere as an "immune desert" (low CD4+/CD8+ infiltration), which may itself explain why single checkpoint genes show weak survival signal — there's less immune activity for a checkpoint to meaningfully gate; and the categorical pseudohypoxic/kinase-signaling/Wnt-altered molecular subtype (which would let the hypoxia finding be tested more directly) requires a supplementary table from the original 2017 Fishbein et al. paper that wasn't pulled for this pass.</p>
+        <p>Published reviews of this field explicitly call for multi-institutional pooling given how rare PCPG is — that, not a different algorithm, is what would meaningfully increase power here.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="data-code">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-kicker">06 · Data &amp; code</span>
+        <h2>Everything here is reproducible</h2>
+      </div>
+      <div class="prose">
+        <p>All code, the merged dataset, and the full numeric output (including this page's underlying <code>data.json</code>) are in the GitHub repository linked below. The pipeline runs end-to-end from a public API pull to these figures — nothing here depends on a private dataset.</p>
+      </div>
+      <p style="margin-top:18px;"><a href="https://github.com/layaprathiban-creator/-pcpg-checkpoint-research" id="repo-link">View the repository on GitHub →</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h3>Citations</h3>
+        <ul class="cite">
+          <li>Fishbein et al., <em>Cancer Cell</em>, 2017 — original TCGA-PCPG study</li>
+          <li>Cerami et al., <em>Cancer Discovery</em>, 2012; Gao et al., <em>Science Signaling</em>, 2013 — cBioPortal</li>
+          <li>Liu et al., <em>Cell</em>, 2018 — TCGA Pan-Cancer Clinical Data Resource (endpoint recommendations)</li>
+          <li>Xu et al., <em>Endocrine Reviews</em>, 2024 — Immune Landscape of PCPG</li>
+        </ul>
+      </div>
+      <div>
+        <h3>About this project</h3>
+        <p>An independent research screen, not affiliated with or endorsed by TCGA, cBioPortal, or the cited authors. Shared openly for anyone researching checkpoint biology in rare neuroendocrine tumors.</p>
+      </div>
+    </div>
+    <div class="bottom">
+      <span>Data accessed 2026-07-23 · page last updated 2026-08-08</span>
+      <span><a href="../">← Back to research index</a></span>
+    </div>
+  </div>
+</footer>
+
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+
+<script id="report-data" type="application/json">{"meta": {"n_patients": 178, "n_events": 20, "genes": ["CD274", "PDCD1", "TIGIT", "LAG3", "VSIR", "CD276", "HHLA2"], "generated": "2026-08-08"}, "km": {"CD274": {"median": 33.434, "high": {"points": [[0.0, 1.0], [0.0, 1.0], [0.098629056, 1.0], [0.230134464, 1.0], [0.723279745, 1.0], [0.789032449, 1.0], [0.854785153, 1.0], [0.887661505, 0.9880952380952387], [1.183548673, 0.9880952380952387], [1.249301378, 0.9880952380952387], [1.28217773, 0.9880952380952387], [1.413683138, 0.9880952380952387], [1.61094125, 0.9880952380952387], [2.334220995, 0.9880952380952387], [2.89311898, 0.9880952380952387], [4.043791301, 0.9880952380952387], [4.109544005, 0.9880952380952387], [4.405431173, 0.9880952380952387], [4.471183877, 0.9880952380952387], [4.734194694, 0.9880952380952387], [6.312259592, 0.9880952380952387], [6.93691028, 0.9880952380952387], [7.101292041, 0.9880952380952387], [8.087582602, 0.9880952380952387], [9.008120459, 0.9880952380952387], [9.731400204, 0.9880952380952387], [11.57247592, 0.9880952380952387], [12.98615906, 0.9880952380952387], [13.08478811, 0.9880952380952387], [14.16970773, 0.9880952380952387], [14.43271855, 0.9880952380952387], [15.51763816, 0.9880952380952387], [16.14228885, 0.9880952380952387], [16.60255778, 0.9880952380952387], [17.95048821, 0.9880952380952387], [18.44363349, 0.9880952380952387], [19.85731663, 0.9880952380952387], [19.92306934, 0.9880952380952387], [20.0874511, 0.9880952380952387], [20.58059638, 0.9683333333333338], [22.32304304, 0.9683333333333338], [23.76960253, 0.9683333333333338], [23.90110793, 0.9683333333333338], [24.16411875, 0.9683333333333338], [24.1969951, 0.9683333333333338], [24.36137686, 0.9683333333333338], [24.65726403, 0.9683333333333338], [24.82164579, 0.9452777777777783], [25.05178025, 0.9452777777777783], [25.18328566, 0.9452777777777783], [25.31479107, 0.9452777777777783], [25.38054378, 0.9204020467836262], [25.51204918, 0.9204020467836262], [25.61067824, 0.9204020467836262], [26.20245258, 0.9204020467836262], [26.82710327, 0.9204020467836262], [26.89285597, 0.9204020467836262], [27.22161949, 0.9204020467836262], [27.91202288, 0.9204020467836262], [28.07640464, 0.9204020467836262], [29.02981885, 0.9204020467836262], [30.50925469, 0.9204020467836262], [31.4626689, 0.9204020467836262], [31.59417431, 0.9204020467836262], [33.89551895, 0.9204020467836262], [35.01331492, 0.9204020467836262], [35.83522372, 0.9204020467836262], [36.55850347, 0.9204020467836262], [37.24890686, 0.9204020467836262], [40.70092383, 0.9204020467836262], [42.34474143, 0.9204020467836262], [42.772134, 0.9204020467836262], [45.82963474, 0.9204020467836262], [48.42686656, 0.9204020467836262], [48.52549561, 0.8546590434419389], [51.22135648, 0.8546590434419389], [57.10622349, 0.8546590434419389], [62.0376763, 0.8546590434419389], [63.97738107, 0.8546590434419389], [68.61294671, 0.8546590434419389], [72.78824342, 0.8546590434419389], [74.89232995, 0.7325648943788048], [78.2128415, 0.7325648943788048], [87.48397278, 0.7325648943788048], [106.7495151, 0.7325648943788048], [107.9001874, 0.48837659625253643], [110.0371503, 0.48837659625253643], [116.1850281, 0.48837659625253643]], "censors": [26.89285597, 31.4626689, 29.02981885, 4.043791301, 17.95048821, 28.07640464, 35.01331492, 1.249301378, 16.14228885, 14.16970773, 87.48397278, 1.28217773, 4.109544005, 13.08478811, 116.1850281, 0.230134464, 6.312259592, 2.334220995, 26.82710327, 9.008120459, 48.42686656, 6.93691028, 0.723279745, 25.18328566, 4.405431173, 0.789032449, 13.08478811, 8.087582602, 7.101292041, 0.854785153, 27.22161949, 25.05178025, 23.90110793, 72.78824342, 11.57247592, 2.89311898, 20.0874511, 31.59417431, 36.55850347, 37.24890686, 40.70092383, 42.772134, 30.50925469, 27.91202288, 25.31479107, 24.1969951, 9.731400204, 110.0371503, 15.51763816, 1.413683138, 0.098629056, 51.22135648, 68.61294671, 106.7495151, 24.65726403, 26.20245258, 19.92306934, 20.0874511, 1.183548673, 19.85731663, 14.43271855, 18.44363349, 16.60255778, 25.61067824, 4.471183877, 4.734194694, 25.51204918, 42.34474143, 33.89551895, 24.16411875, 35.83522372, 57.10622349, 63.97738107, 22.32304304, 24.36137686, 45.82963474, 62.0376763, 12.98615906, 1.61094125, 23.76960253, 25.51204918, 78.2128415], "n": 89, "events": 7}, "low": {"points": [[0.0, 1.0], [0.0, 0.9887640449438208], [0.065752704, 0.9887640449438208], [0.920537857, 0.9887640449438208], [1.052043265, 0.9887640449438208], [1.150672321, 0.9887640449438208], [1.413683138, 0.9887640449438208], [1.578064898, 0.9887640449438208], [1.808199362, 0.9887640449438208], [2.268468291, 0.9764044943820235], [2.301344643, 0.9764044943820235], [2.531479107, 0.9638864880437927], [2.925995332, 0.9638864880437927], [3.123253444, 0.9512037710958477], [3.649275076, 0.9512037710958477], [4.339678469, 0.9512037710958477], [4.602689286, 0.9512037710958477], [5.884867015, 0.9512037710958477], [6.016372423, 0.9512037710958477], [6.246506888, 0.9376151457944785], [6.27938324, 0.9376151457944785], [8.777985995, 0.9376151457944785], [9.205378571, 0.9376151457944785], [9.928658316, 0.9376151457944785], [10.4218036, 0.9376151457944785], [12.39438472, 0.9229649091414399], [13.11766446, 0.9229649091414399], [13.87382056, 0.9229649091414399], [14.20258408, 0.9229649091414399], [14.26833679, 0.9229649091414399], [14.79435842, 0.9229649091414399], [15.58339087, 0.9229649091414399], [17.16145577, 0.9229649091414399], [17.6874774, 0.9229649091414399], [17.7532301, 0.9229649091414399], [17.95048821, 0.9229649091414399], [18.11486997, 0.9048675579818038], [18.93677878, 0.9048675579818038], [19.03540783, 0.9048675579818038], [19.29841865, 0.9048675579818038], [19.331295, 0.8856150567481487], [19.59430582, 0.8856150567481487], [19.85731663, 0.8856150567481487], [19.92306934, 0.8654874418220544], [21.30387612, 0.8453598268959602], [23.11207548, 0.8453598268959602], [23.21070454, 0.8453598268959602], [26.95860867, 0.8453598268959602], [29.16132426, 0.8236839338986279], [29.91748036, 0.8236839338986279], [30.50925469, 0.8008038246236661], [31.03527633, 0.8008038246236661], [31.52842161, 0.8008038246236661], [33.99414801, 0.8008038246236661], [34.25715883, 0.8008038246236661], [35.5064602, 0.8008038246236661], [37.34753592, 0.8008038246236661], [37.51191768, 0.8008038246236661], [38.76121906, 0.8008038246236661], [40.04339679, 0.8008038246236661], [41.22694546, 0.8008038246236661], [41.78584344, 0.8008038246236661], [41.8844725, 0.8008038246236661], [42.47624684, 0.8008038246236661], [43.06802117, 0.8008038246236661], [44.51458066, 0.8008038246236661], [47.63783411, 0.8008038246236661], [49.61041523, 0.8008038246236661], [50.62958214, 0.8008038246236661], [53.58845383, 0.8008038246236661], [58.8815465, 0.8008038246236661], [69.66498997, 0.8008038246236661], [71.04579676, 0.8008038246236661], [72.42660354, 0.8008038246236661], [74.03754479, 0.8008038246236661], [77.98270704, 0.8008038246236661], [81.92786928, 0.8008038246236661], [93.10582898, 0.8008038246236661], [109.2481178, 0.8008038246236661], [110.5302956, 0.8008038246236661], [111.2535753, 0.8008038246236661], [114.771345, 0.8008038246236661], [121.0507282, 0.8008038246236661], [127.5602459, 0.8008038246236661], [225.7290331, 0.0]], "censors": [17.7532301, 5.884867015, 23.11207548, 58.8815465, 19.03540783, 1.052043265, 30.50925469, 9.205378571, 9.928658316, 14.26833679, 31.52842161, 15.58339087, 1.578064898, 10.4218036, 1.150672321, 69.66498997, 29.91748036, 13.11766446, 33.99414801, 1.413683138, 3.649275076, 4.602689286, 14.20258408, 8.777985995, 0.065752704, 41.78584344, 6.016372423, 12.39438472, 17.95048821, 1.808199362, 2.301344643, 77.98270704, 0.920537857, 50.62958214, 19.85731663, 2.925995332, 47.63783411, 37.51191768, 1.052043265, 19.29841865, 6.27938324, 44.51458066, 41.8844725, 13.87382056, 35.5064602, 31.03527633, 26.95860867, 23.21070454, 17.95048821, 18.93677878, 114.771345, 109.2481178, 72.42660354, 111.2535753, 81.92786928, 110.5302956, 121.0507282, 49.61041523, 4.339678469, 37.34753592, 42.47624684, 17.16145577, 17.6874774, 14.79435842, 34.25715883, 127.5602459, 29.16132426, 19.59430582, 74.03754479, 53.58845383, 41.22694546, 43.06802117, 38.76121906, 40.04339679, 71.04579676, 93.10582898], "n": 89, "events": 13}}, "PDCD1": {"median": 5.687, "high": {"points": [[0.0, 1.0], [0.0, 0.9887640449438208], [0.723279745, 0.9887640449438208], [0.854785153, 0.9887640449438208], [1.150672321, 0.9887640449438208], [1.249301378, 0.9887640449438208], [1.413683138, 0.9887640449438208], [1.61094125, 0.9887640449438208], [2.268468291, 0.9765570814259951], [2.334220995, 0.9765570814259951], [2.531479107, 0.964195599382628], [2.89311898, 0.964195599382628], [2.925995332, 0.964195599382628], [4.043791301, 0.964195599382628], [4.109544005, 0.964195599382628], [4.405431173, 0.964195599382628], [4.734194694, 0.964195599382628], [6.016372423, 0.964195599382628], [6.246506888, 0.9506153796730139], [6.27938324, 0.9506153796730139], [6.93691028, 0.9506153796730139], [8.087582602, 0.9506153796730139], [9.008120459, 0.9506153796730139], [9.731400204, 0.9506153796730139], [9.928658316, 0.9506153796730139], [11.57247592, 0.9506153796730139], [12.39438472, 0.9355262466623313], [13.08478811, 0.9355262466623313], [13.11766446, 0.9355262466623313], [14.16970773, 0.9355262466623313], [14.26833679, 0.9355262466623313], [14.43271855, 0.9355262466623313], [16.14228885, 0.9355262466623313], [16.60255778, 0.9355262466623313], [17.7532301, 0.9355262466623313], [17.95048821, 0.9355262466623313], [18.11486997, 0.9175353573034402], [19.331295, 0.8995444679445491], [19.85731663, 0.8995444679445491], [19.92306934, 0.8811864175783342], [20.0874511, 0.8811864175783342], [23.21070454, 0.8811864175783342], [23.76960253, 0.8811864175783342], [24.1969951, 0.8811864175783342], [24.65726403, 0.8811864175783342], [24.82164579, 0.8606937101927916], [25.18328566, 0.8606937101927916], [25.31479107, 0.8606937101927916], [25.38054378, 0.8391763674379717], [25.51204918, 0.8391763674379717], [26.20245258, 0.8391763674379717], [26.95860867, 0.8391763674379717], [27.22161949, 0.8391763674379717], [27.91202288, 0.8391763674379717], [29.02981885, 0.8391763674379717], [29.16132426, 0.813746780545912], [29.91748036, 0.813746780545912], [30.50925469, 0.7874968843992697], [31.59417431, 0.7874968843992697], [33.89551895, 0.7874968843992697], [33.99414801, 0.7874968843992697], [34.25715883, 0.7874968843992697], [35.01331492, 0.7874968843992697], [36.55850347, 0.7874968843992697], [37.24890686, 0.7874968843992697], [37.34753592, 0.7874968843992697], [40.04339679, 0.7874968843992697], [41.22694546, 0.7874968843992697], [42.772134, 0.7874968843992697], [43.06802117, 0.7874968843992697], [48.52549561, 0.741173538258136], [49.61041523, 0.741173538258136], [50.62958214, 0.741173538258136], [51.22135648, 0.741173538258136], [57.10622349, 0.741173538258136], [62.0376763, 0.741173538258136], [63.97738107, 0.741173538258136], [74.03754479, 0.741173538258136], [77.98270704, 0.741173538258136], [78.2128415, 0.741173538258136], [87.48397278, 0.741173538258136], [106.7495151, 0.741173538258136], [107.9001874, 0.5929388306065089], [110.5302956, 0.5929388306065089], [111.2535753, 0.5929388306065089], [114.771345, 0.5929388306065089], [121.0507282, 0.5929388306065089]], "censors": [29.02981885, 4.043791301, 17.7532301, 35.01331492, 1.249301378, 16.14228885, 30.50925469, 14.16970773, 9.928658316, 14.26833679, 87.48397278, 4.109544005, 1.150672321, 2.334220995, 29.91748036, 13.11766446, 9.008120459, 33.99414801, 1.413683138, 6.016372423, 12.39438472, 6.93691028, 0.723279745, 25.18328566, 4.405431173, 13.08478811, 77.98270704, 50.62958214, 8.087582602, 19.85731663, 2.925995332, 0.854785153, 27.22161949, 6.27938324, 11.57247592, 2.89311898, 20.0874511, 31.59417431, 36.55850347, 37.24890686, 26.95860867, 42.772134, 27.91202288, 23.21070454, 25.31479107, 17.95048821, 24.1969951, 9.731400204, 114.771345, 111.2535753, 1.413683138, 51.22135648, 106.7495151, 110.5302956, 121.0507282, 24.65726403, 26.20245258, 49.61041523, 37.34753592, 14.43271855, 16.60255778, 34.25715883, 4.734194694, 25.51204918, 74.03754479, 41.22694546, 43.06802117, 33.89551895, 57.10622349, 63.97738107, 40.04339679, 62.0376763, 1.61094125, 23.76960253, 78.2128415], "n": 89, "events": 14}, "low": {"points": [[0.0, 1.0], [0.0, 1.0], [0.065752704, 1.0], [0.098629056, 1.0], [0.230134464, 1.0], [0.789032449, 1.0], [0.887661505, 0.9882352941176465], [0.920537857, 0.9882352941176465], [1.052043265, 0.9882352941176465], [1.183548673, 0.9882352941176465], [1.28217773, 0.9882352941176465], [1.578064898, 0.9882352941176465], [1.808199362, 0.9882352941176465], [2.301344643, 0.9882352941176465], [3.123253444, 0.9752321981424141], [3.649275076, 0.9752321981424141], [4.339678469, 0.9752321981424141], [4.471183877, 0.9752321981424141], [4.602689286, 0.9752321981424141], [5.884867015, 0.9752321981424141], [6.312259592, 0.9752321981424141], [7.101292041, 0.9752321981424141], [8.777985995, 0.9752321981424141], [9.205378571, 0.9752321981424141], [10.4218036, 0.9752321981424141], [12.98615906, 0.9752321981424141], [13.08478811, 0.9752321981424141], [13.87382056, 0.9752321981424141], [14.20258408, 0.9752321981424141], [14.79435842, 0.9752321981424141], [15.51763816, 0.9752321981424141], [15.58339087, 0.9752321981424141], [17.16145577, 0.9752321981424141], [17.6874774, 0.9752321981424141], [17.95048821, 0.9752321981424141], [18.44363349, 0.9752321981424141], [18.93677878, 0.9752321981424141], [19.03540783, 0.9752321981424141], [19.29841865, 0.9752321981424141], [19.59430582, 0.9752321981424141], [19.85731663, 0.9752321981424141], [19.92306934, 0.9752321981424141], [20.0874511, 0.9752321981424141], [20.58059638, 0.9540314981827962], [21.30387612, 0.9328307982231785], [22.32304304, 0.9328307982231785], [23.11207548, 0.9328307982231785], [23.90110793, 0.9328307982231785], [24.16411875, 0.9328307982231785], [24.36137686, 0.9328307982231785], [25.05178025, 0.9328307982231785], [25.51204918, 0.9328307982231785], [25.61067824, 0.9328307982231785], [26.82710327, 0.9328307982231785], [26.89285597, 0.9328307982231785], [28.07640464, 0.9328307982231785], [29.16132426, 0.9328307982231785], [30.50925469, 0.9328307982231785], [31.03527633, 0.9328307982231785], [31.4626689, 0.9328307982231785], [31.52842161, 0.9328307982231785], [35.5064602, 0.9328307982231785], [35.83522372, 0.9328307982231785], [37.51191768, 0.9328307982231785], [38.76121906, 0.9328307982231785], [40.70092383, 0.9328307982231785], [41.78584344, 0.9328307982231785], [41.8844725, 0.9328307982231785], [42.34474143, 0.9328307982231785], [42.47624684, 0.9328307982231785], [44.51458066, 0.9328307982231785], [45.82963474, 0.9328307982231785], [47.63783411, 0.9328307982231785], [48.42686656, 0.9328307982231785], [53.58845383, 0.9328307982231785], [58.8815465, 0.9328307982231785], [68.61294671, 0.9328307982231785], [69.66498997, 0.9328307982231785], [71.04579676, 0.9328307982231785], [72.42660354, 0.9328307982231785], [72.78824342, 0.9328307982231785], [74.89232995, 0.8162269484452813], [81.92786928, 0.8162269484452813], [93.10582898, 0.8162269484452813], [109.2481178, 0.8162269484452813], [110.0371503, 0.8162269484452813], [116.1850281, 0.8162269484452813], [127.5602459, 0.8162269484452813], [225.7290331, 0.0]], "censors": [26.89285597, 31.4626689, 5.884867015, 17.95048821, 28.07640464, 23.11207548, 58.8815465, 19.03540783, 1.052043265, 9.205378571, 31.52842161, 15.58339087, 1.578064898, 1.28217773, 10.4218036, 13.08478811, 69.66498997, 116.1850281, 0.230134464, 6.312259592, 26.82710327, 3.649275076, 4.602689286, 14.20258408, 8.777985995, 48.42686656, 0.065752704, 41.78584344, 17.95048821, 1.808199362, 2.301344643, 0.789032449, 0.920537857, 7.101292041, 47.63783411, 37.51191768, 1.052043265, 19.29841865, 25.05178025, 23.90110793, 72.78824342, 44.51458066, 41.8844725, 13.87382056, 35.5064602, 31.03527633, 40.70092383, 30.50925469, 18.93677878, 109.2481178, 72.42660354, 110.0371503, 15.51763816, 0.098629056, 68.61294671, 81.92786928, 4.339678469, 19.92306934, 42.47624684, 20.0874511, 17.16145577, 1.183548673, 19.85731663, 18.44363349, 17.6874774, 25.61067824, 14.79435842, 4.471183877, 127.5602459, 29.16132426, 19.59430582, 53.58845383, 42.34474143, 24.16411875, 35.83522372, 38.76121906, 22.32304304, 24.36137686, 45.82963474, 12.98615906, 25.51204918, 71.04579676, 93.10582898], "n": 89, "events": 6}}, "TIGIT": {"median": 3.979, "high": {"points": [[0.0, 1.0], [0.0, 0.9887640449438208], [0.230134464, 0.9887640449438208], [0.723279745, 0.9887640449438208], [0.789032449, 0.9887640449438208], [0.854785153, 0.9887640449438208], [1.052043265, 0.9887640449438208], [1.183548673, 0.9887640449438208], [1.249301378, 0.9887640449438208], [1.413683138, 0.9887640449438208], [1.61094125, 0.9887640449438208], [2.268468291, 0.9760875828291568], [2.334220995, 0.9760875828291568], [2.925995332, 0.9760875828291568], [4.043791301, 0.9760875828291568], [4.405431173, 0.9760875828291568], [4.734194694, 0.9760875828291568], [6.016372423, 0.9760875828291568], [6.246506888, 0.9623398703949436], [6.312259592, 0.9623398703949436], [6.93691028, 0.9623398703949436], [8.087582602, 0.9623398703949436], [8.777985995, 0.9623398703949436], [9.731400204, 0.9623398703949436], [9.928658316, 0.9623398703949436], [11.57247592, 0.9623398703949436], [12.98615906, 0.9623398703949436], [13.08478811, 0.9623398703949436], [13.11766446, 0.9623398703949436], [14.16970773, 0.9623398703949436], [14.43271855, 0.9623398703949436], [14.79435842, 0.9623398703949436], [15.51763816, 0.9623398703949436], [16.14228885, 0.9623398703949436], [16.60255778, 0.9623398703949436], [17.16145577, 0.9623398703949436], [17.95048821, 0.9623398703949436], [19.03540783, 0.9623398703949436], [19.331295, 0.9434704611715132], [19.85731663, 0.9434704611715132], [19.92306934, 0.9238148265637731], [20.0874511, 0.9238148265637731], [20.58059638, 0.9037318955515169], [22.32304304, 0.9037318955515169], [23.11207548, 0.9037318955515169], [23.21070454, 0.9037318955515169], [24.1969951, 0.9037318955515169], [24.65726403, 0.9037318955515169], [24.82164579, 0.881138598162729], [25.31479107, 0.881138598162729], [25.38054378, 0.8579507403163413], [25.51204918, 0.8579507403163413], [26.20245258, 0.8579507403163413], [26.82710327, 0.8579507403163413], [27.22161949, 0.8579507403163413], [27.91202288, 0.8579507403163413], [29.02981885, 0.8579507403163413], [29.16132426, 0.8293523823057967], [30.50925469, 0.8007540242952518], [31.52842161, 0.8007540242952518], [31.59417431, 0.8007540242952518], [33.89551895, 0.8007540242952518], [33.99414801, 0.8007540242952518], [35.01331492, 0.8007540242952518], [35.5064602, 0.8007540242952518], [35.83522372, 0.8007540242952518], [36.55850347, 0.8007540242952518], [37.24890686, 0.8007540242952518], [37.34753592, 0.8007540242952518], [38.76121906, 0.8007540242952518], [40.04339679, 0.8007540242952518], [40.70092383, 0.8007540242952518], [41.22694546, 0.8007540242952518], [42.34474143, 0.8007540242952518], [42.772134, 0.8007540242952518], [44.51458066, 0.8007540242952518], [48.52549561, 0.7279582039047744], [57.10622349, 0.7279582039047744], [62.0376763, 0.7279582039047744], [63.97738107, 0.7279582039047744], [68.61294671, 0.7279582039047744], [78.2128415, 0.7279582039047744], [81.92786928, 0.7279582039047744], [87.48397278, 0.7279582039047744], [107.9001874, 0.4853054692698495], [111.2535753, 0.4853054692698495], [114.771345, 0.4853054692698495]], "censors": [29.02981885, 4.043791301, 17.95048821, 35.01331492, 23.11207548, 1.249301378, 16.14228885, 19.03540783, 14.16970773, 9.928658316, 87.48397278, 31.52842161, 0.230134464, 6.312259592, 2.334220995, 26.82710327, 13.11766446, 33.99414801, 1.413683138, 8.777985995, 6.016372423, 6.93691028, 0.723279745, 4.405431173, 0.789032449, 13.08478811, 8.087582602, 19.85731663, 2.925995332, 1.052043265, 0.854785153, 27.22161949, 44.51458066, 11.57247592, 31.59417431, 36.55850347, 37.24890686, 35.5064602, 40.70092383, 42.772134, 27.91202288, 23.21070454, 25.31479107, 24.1969951, 9.731400204, 114.771345, 15.51763816, 111.2535753, 1.413683138, 68.61294671, 81.92786928, 24.65726403, 26.20245258, 37.34753592, 20.0874511, 17.16145577, 1.183548673, 19.85731663, 14.43271855, 16.60255778, 14.79435842, 4.734194694, 25.51204918, 41.22694546, 42.34474143, 33.89551895, 35.83522372, 57.10622349, 38.76121906, 63.97738107, 22.32304304, 40.04339679, 62.0376763, 12.98615906, 1.61094125, 25.51204918, 78.2128415], "n": 89, "events": 12}, "low": {"points": [[0.0, 1.0], [0.0, 1.0], [0.065752704, 1.0], [0.098629056, 1.0], [0.887661505, 0.9885057471264364], [0.920537857, 0.9885057471264364], [1.052043265, 0.9885057471264364], [1.150672321, 0.9885057471264364], [1.28217773, 0.9885057471264364], [1.578064898, 0.9885057471264364], [1.808199362, 0.9885057471264364], [2.301344643, 0.9885057471264364], [2.531479107, 0.9759930161501523], [2.89311898, 0.9759930161501523], [3.123253444, 0.9633177821741761], [3.649275076, 0.9633177821741761], [4.109544005, 0.9633177821741761], [4.339678469, 0.9633177821741761], [4.471183877, 0.9633177821741761], [4.602689286, 0.9633177821741761], [5.884867015, 0.9633177821741761], [6.27938324, 0.9633177821741761], [7.101292041, 0.9633177821741761], [9.008120459, 0.9633177821741761], [9.205378571, 0.9633177821741761], [10.4218036, 0.9633177821741761], [12.39438472, 0.9484975086022657], [13.08478811, 0.9484975086022657], [13.87382056, 0.9484975086022657], [14.20258408, 0.9484975086022657], [14.26833679, 0.9484975086022657], [15.58339087, 0.9484975086022657], [17.6874774, 0.9484975086022657], [17.7532301, 0.9484975086022657], [17.95048821, 0.9484975086022657], [18.11486997, 0.9309327399244459], [18.44363349, 0.9309327399244459], [18.93677878, 0.9309327399244459], [19.29841865, 0.9309327399244459], [19.59430582, 0.9309327399244459], [19.92306934, 0.9309327399244459], [20.0874511, 0.9309327399244459], [21.30387612, 0.9111256603515855], [23.76960253, 0.9111256603515855], [23.90110793, 0.9111256603515855], [24.16411875, 0.9111256603515855], [24.36137686, 0.9111256603515855], [25.05178025, 0.9111256603515855], [25.18328566, 0.9111256603515855], [25.61067824, 0.9111256603515855], [26.89285597, 0.9111256603515855], [26.95860867, 0.9111256603515855], [28.07640464, 0.9111256603515855], [29.16132426, 0.9111256603515855], [29.91748036, 0.9111256603515855], [30.50925469, 0.9111256603515855], [31.03527633, 0.9111256603515855], [31.4626689, 0.9111256603515855], [34.25715883, 0.9111256603515855], [37.51191768, 0.9111256603515855], [41.78584344, 0.9111256603515855], [41.8844725, 0.9111256603515855], [42.47624684, 0.9111256603515855], [43.06802117, 0.9111256603515855], [45.82963474, 0.9111256603515855], [47.63783411, 0.9111256603515855], [48.42686656, 0.9111256603515855], [49.61041523, 0.9111256603515855], [50.62958214, 0.9111256603515855], [51.22135648, 0.9111256603515855], [53.58845383, 0.9111256603515855], [58.8815465, 0.9111256603515855], [69.66498997, 0.9111256603515855], [71.04579676, 0.9111256603515855], [72.42660354, 0.9111256603515855], [72.78824342, 0.9111256603515855], [74.03754479, 0.9111256603515855], [74.89232995, 0.8282960548650778], [77.98270704, 0.8282960548650778], [93.10582898, 0.8282960548650778], [106.7495151, 0.8282960548650778], [109.2481178, 0.8282960548650778], [110.0371503, 0.8282960548650778], [110.5302956, 0.8282960548650778], [116.1850281, 0.8282960548650778], [121.0507282, 0.8282960548650778], [127.5602459, 0.8282960548650778], [225.7290331, 0.0]], "censors": [26.89285597, 31.4626689, 17.7532301, 5.884867015, 28.07640464, 58.8815465, 1.052043265, 30.50925469, 9.205378571, 14.26833679, 15.58339087, 1.578064898, 1.28217773, 10.4218036, 4.109544005, 13.08478811, 1.150672321, 69.66498997, 116.1850281, 29.91748036, 9.008120459, 3.649275076, 4.602689286, 14.20258408, 48.42686656, 0.065752704, 41.78584344, 12.39438472, 17.95048821, 1.808199362, 25.18328566, 2.301344643, 77.98270704, 0.920537857, 50.62958214, 7.101292041, 47.63783411, 37.51191768, 19.29841865, 25.05178025, 23.90110793, 6.27938324, 72.78824342, 41.8844725, 13.87382056, 2.89311898, 20.0874511, 31.03527633, 26.95860867, 30.50925469, 17.95048821, 18.93677878, 109.2481178, 72.42660354, 110.0371503, 0.098629056, 51.22135648, 106.7495151, 110.5302956, 121.0507282, 49.61041523, 4.339678469, 19.92306934, 42.47624684, 18.44363349, 17.6874774, 25.61067824, 34.25715883, 4.471183877, 127.5602459, 29.16132426, 19.59430582, 74.03754479, 53.58845383, 43.06802117, 24.16411875, 24.36137686, 45.82963474, 23.76960253, 71.04579676, 93.10582898], "n": 89, "events": 8}}, "LAG3": {"median": 29.576, "high": {"points": [[0.0, 1.0], [0.0, 1.0], [0.065752704, 1.0], [0.230134464, 1.0], [0.723279745, 1.0], [0.854785153, 1.0], [1.052043265, 1.0], [1.150672321, 1.0], [1.249301378, 1.0], [1.413683138, 1.0], [1.808199362, 1.0], [2.268468291, 0.9875000000000004], [2.301344643, 0.9875000000000004], [2.334220995, 0.9875000000000004], [2.531479107, 0.9746753246753248], [2.925995332, 0.9746753246753248], [3.649275076, 0.9746753246753248], [4.043791301, 0.9746753246753248], [4.471183877, 0.9746753246753248], [4.734194694, 0.9746753246753248], [6.016372423, 0.9746753246753248], [6.246506888, 0.9607513914656772], [6.27938324, 0.9607513914656772], [6.93691028, 0.9607513914656772], [7.101292041, 0.9607513914656772], [8.087582602, 0.9607513914656772], [8.777985995, 0.9607513914656772], [9.928658316, 0.9607513914656772], [11.57247592, 0.9607513914656772], [12.39438472, 0.9607513914656772], [13.08478811, 0.9607513914656772], [13.11766446, 0.9607513914656772], [14.16970773, 0.9607513914656772], [14.20258408, 0.9607513914656772], [14.43271855, 0.9607513914656772], [14.79435842, 0.9607513914656772], [15.51763816, 0.9607513914656772], [16.60255778, 0.9607513914656772], [17.7532301, 0.9607513914656772], [17.95048821, 0.9607513914656772], [18.11486997, 0.9419131288879188], [18.44363349, 0.9419131288879188], [18.93677878, 0.9419131288879188], [19.03540783, 0.9419131288879188], [19.331295, 0.9218724240179633], [19.59430582, 0.9218724240179633], [19.85731663, 0.9218724240179633], [23.11207548, 0.9218724240179633], [23.21070454, 0.9218724240179633], [23.76960253, 0.9218724240179633], [24.1969951, 0.9218724240179633], [24.65726403, 0.9218724240179633], [24.82164579, 0.8976126233859116], [25.18328566, 0.8976126233859116], [25.31479107, 0.8976126233859116], [25.51204918, 0.8976126233859116], [26.20245258, 0.8976126233859116], [26.95860867, 0.8976126233859116], [27.22161949, 0.8976126233859116], [27.91202288, 0.8976126233859116], [29.16132426, 0.866660463958811], [30.50925469, 0.8357083045317107], [31.59417431, 0.8357083045317107], [33.89551895, 0.8357083045317107], [33.99414801, 0.8357083045317107], [35.01331492, 0.8357083045317107], [35.83522372, 0.8357083045317107], [36.55850347, 0.8357083045317107], [37.34753592, 0.8357083045317107], [40.70092383, 0.8357083045317107], [41.78584344, 0.8357083045317107], [42.772134, 0.8357083045317107], [44.51458066, 0.8357083045317107], [48.42686656, 0.8357083045317107], [48.52549561, 0.7799944175629299], [50.62958214, 0.7799944175629299], [57.10622349, 0.7799944175629299], [62.0376763, 0.7799944175629299], [68.61294671, 0.7799944175629299], [74.03754479, 0.7799944175629299], [74.89232995, 0.6933283711670486], [78.2128415, 0.6933283711670486], [87.48397278, 0.6933283711670486], [106.7495151, 0.6933283711670486], [107.9001874, 0.5546626969336389], [110.0371503, 0.5546626969336389], [111.2535753, 0.5546626969336389], [114.771345, 0.5546626969336389], [121.0507282, 0.5546626969336389]], "censors": [4.043791301, 17.7532301, 35.01331492, 23.11207548, 1.249301378, 19.03540783, 14.16970773, 9.928658316, 87.48397278, 1.150672321, 0.230134464, 2.334220995, 13.11766446, 33.99414801, 1.413683138, 3.649275076, 14.20258408, 8.777985995, 48.42686656, 0.065752704, 41.78584344, 6.016372423, 12.39438472, 6.93691028, 1.808199362, 0.723279745, 25.18328566, 2.301344643, 13.08478811, 50.62958214, 8.087582602, 19.85731663, 2.925995332, 7.101292041, 1.052043265, 0.854785153, 27.22161949, 6.27938324, 44.51458066, 11.57247592, 31.59417431, 36.55850347, 26.95860867, 40.70092383, 42.772134, 27.91202288, 23.21070454, 25.31479107, 17.95048821, 18.93677878, 24.1969951, 114.771345, 110.0371503, 15.51763816, 111.2535753, 68.61294671, 106.7495151, 121.0507282, 24.65726403, 26.20245258, 37.34753592, 19.85731663, 14.43271855, 18.44363349, 16.60255778, 14.79435842, 4.471183877, 4.734194694, 25.51204918, 19.59430582, 74.03754479, 33.89551895, 35.83522372, 57.10622349, 62.0376763, 23.76960253, 25.51204918, 78.2128415], "n": 89, "events": 11}, "low": {"points": [[0.0, 1.0], [0.0, 0.9887640449438208], [0.098629056, 0.9887640449438208], [0.789032449, 0.9887640449438208], [0.887661505, 0.9772667886072653], [0.920537857, 0.9772667886072653], [1.052043265, 0.9772667886072653], [1.183548673, 0.9772667886072653], [1.28217773, 0.9772667886072653], [1.413683138, 0.9772667886072653], [1.578064898, 0.9772667886072653], [1.61094125, 0.9772667886072653], [2.89311898, 0.9772667886072653], [3.123253444, 0.964575012131846], [4.109544005, 0.964575012131846], [4.339678469, 0.964575012131846], [4.405431173, 0.964575012131846], [4.602689286, 0.964575012131846], [5.884867015, 0.964575012131846], [6.312259592, 0.964575012131846], [9.008120459, 0.964575012131846], [9.205378571, 0.964575012131846], [9.731400204, 0.964575012131846], [10.4218036, 0.964575012131846], [12.39438472, 0.9499602392207575], [12.98615906, 0.9499602392207575], [13.08478811, 0.9499602392207575], [13.87382056, 0.9499602392207575], [14.26833679, 0.9499602392207575], [15.58339087, 0.9499602392207575], [16.14228885, 0.9499602392207575], [17.16145577, 0.9499602392207575], [17.6874774, 0.9499602392207575], [17.95048821, 0.9499602392207575], [19.29841865, 0.9499602392207575], [19.92306934, 0.9323683829388916], [20.0874511, 0.9323683829388916], [20.58059638, 0.9137210152801137], [21.30387612, 0.8950736476213362], [22.32304304, 0.8950736476213362], [23.90110793, 0.8950736476213362], [24.16411875, 0.8950736476213362], [24.36137686, 0.8950736476213362], [25.05178025, 0.8950736476213362], [25.38054378, 0.8742579813975844], [25.61067824, 0.8742579813975844], [26.82710327, 0.8742579813975844], [26.89285597, 0.8742579813975844], [28.07640464, 0.8742579813975844], [29.02981885, 0.8742579813975844], [29.16132426, 0.8742579813975844], [29.91748036, 0.8742579813975844], [30.50925469, 0.8742579813975844], [31.03527633, 0.8742579813975844], [31.4626689, 0.8742579813975844], [31.52842161, 0.8742579813975844], [34.25715883, 0.8742579813975844], [35.5064602, 0.8742579813975844], [37.24890686, 0.8742579813975844], [37.51191768, 0.8742579813975844], [38.76121906, 0.8742579813975844], [40.04339679, 0.8742579813975844], [41.22694546, 0.8742579813975844], [41.8844725, 0.8742579813975844], [42.34474143, 0.8742579813975844], [42.47624684, 0.8742579813975844], [43.06802117, 0.8742579813975844], [45.82963474, 0.8742579813975844], [47.63783411, 0.8742579813975844], [49.61041523, 0.8742579813975844], [51.22135648, 0.8742579813975844], [53.58845383, 0.8742579813975844], [58.8815465, 0.8742579813975844], [63.97738107, 0.8742579813975844], [69.66498997, 0.8742579813975844], [71.04579676, 0.8742579813975844], [72.42660354, 0.8742579813975844], [72.78824342, 0.8742579813975844], [77.98270704, 0.8742579813975844], [81.92786928, 0.8742579813975844], [93.10582898, 0.8742579813975844], [109.2481178, 0.8742579813975844], [110.5302956, 0.8742579813975844], [116.1850281, 0.8742579813975844], [127.5602459, 0.8742579813975844], [225.7290331, 0.0]], "censors": [26.89285597, 31.4626689, 29.02981885, 5.884867015, 17.95048821, 28.07640464, 58.8815465, 16.14228885, 1.052043265, 30.50925469, 9.205378571, 14.26833679, 31.52842161, 15.58339087, 1.578064898, 1.28217773, 10.4218036, 4.109544005, 13.08478811, 69.66498997, 116.1850281, 6.312259592, 26.82710327, 29.91748036, 9.008120459, 4.602689286, 17.95048821, 4.405431173, 0.789032449, 77.98270704, 0.920537857, 47.63783411, 37.51191768, 19.29841865, 25.05178025, 23.90110793, 72.78824342, 41.8844725, 13.87382056, 2.89311898, 20.0874511, 37.24890686, 35.5064602, 31.03527633, 30.50925469, 9.731400204, 109.2481178, 72.42660354, 1.413683138, 0.098629056, 51.22135648, 81.92786928, 110.5302956, 49.61041523, 4.339678469, 19.92306934, 42.47624684, 20.0874511, 17.16145577, 1.183548673, 17.6874774, 25.61067824, 34.25715883, 127.5602459, 29.16132426, 53.58845383, 41.22694546, 43.06802117, 42.34474143, 24.16411875, 38.76121906, 63.97738107, 22.32304304, 24.36137686, 40.04339679, 45.82963474, 12.98615906, 1.61094125, 71.04579676, 93.10582898], "n": 89, "events": 9}}, "VSIR": {"median": 512.027, "high": {"points": [[0.0, 1.0], [0.0, 0.9887640449438208], [0.230134464, 0.9887640449438208], [0.723279745, 0.9887640449438208], [0.920537857, 0.9887640449438208], [1.052043265, 0.9887640449438208], [1.183548673, 0.9887640449438208], [1.249301378, 0.9887640449438208], [1.578064898, 0.9887640449438208], [1.808199362, 0.9887640449438208], [2.268468291, 0.9764044943820235], [2.334220995, 0.9764044943820235], [2.925995332, 0.9764044943820235], [3.123253444, 0.963723916532906], [4.109544005, 0.963723916532906], [4.405431173, 0.963723916532906], [4.602689286, 0.963723916532906], [4.734194694, 0.963723916532906], [5.884867015, 0.963723916532906], [6.016372423, 0.963723916532906], [6.246506888, 0.9499564320110072], [6.27938324, 0.9499564320110072], [6.93691028, 0.9499564320110072], [9.205378571, 0.9499564320110072], [9.928658316, 0.9499564320110072], [11.57247592, 0.9499564320110072], [12.98615906, 0.9499564320110072], [13.11766446, 0.9499564320110072], [14.20258408, 0.9499564320110072], [14.26833679, 0.9499564320110072], [14.43271855, 0.9499564320110072], [14.79435842, 0.9499564320110072], [15.51763816, 0.9499564320110072], [15.58339087, 0.9499564320110072], [16.60255778, 0.9499564320110072], [17.16145577, 0.9499564320110072], [17.7532301, 0.9499564320110072], [17.95048821, 0.9499564320110072], [18.93677878, 0.9499564320110072], [19.85731663, 0.9499564320110072], [19.92306934, 0.9309573033707871], [20.58059638, 0.9119581747305673], [23.11207548, 0.9119581747305673], [23.21070454, 0.9119581747305673], [24.1969951, 0.9119581747305673], [24.65726403, 0.9119581747305673], [25.31479107, 0.9119581747305673], [25.38054378, 0.8907498450856705], [25.51204918, 0.8907498450856705], [26.20245258, 0.8907498450856705], [26.89285597, 0.8907498450856705], [26.95860867, 0.8907498450856705], [27.22161949, 0.8907498450856705], [27.91202288, 0.8907498450856705], [28.07640464, 0.8907498450856705], [29.02981885, 0.8907498450856705], [29.16132426, 0.8637574255376198], [30.50925469, 0.8367650059895693], [31.03527633, 0.8367650059895693], [31.52842161, 0.8367650059895693], [33.89551895, 0.8367650059895693], [35.01331492, 0.8367650059895693], [35.5064602, 0.8367650059895693], [35.83522372, 0.8367650059895693], [36.55850347, 0.8367650059895693], [37.24890686, 0.8367650059895693], [37.34753592, 0.8367650059895693], [38.76121906, 0.8367650059895693], [40.04339679, 0.8367650059895693], [41.22694546, 0.8367650059895693], [41.8844725, 0.8367650059895693], [47.63783411, 0.8367650059895693], [48.52549561, 0.7809806722569311], [49.61041523, 0.7809806722569311], [50.62958214, 0.7809806722569311], [53.58845383, 0.7809806722569311], [57.10622349, 0.7809806722569311], [63.97738107, 0.7809806722569311], [71.04579676, 0.7809806722569311], [72.42660354, 0.7809806722569311], [74.03754479, 0.7809806722569311], [77.98270704, 0.7809806722569311], [81.92786928, 0.7809806722569311], [109.2481178, 0.7809806722569311], [111.2535753, 0.7809806722569311], [114.771345, 0.7809806722569311], [116.1850281, 0.7809806722569311]], "censors": [26.89285597, 29.02981885, 17.7532301, 5.884867015, 28.07640464, 35.01331492, 23.11207548, 1.249301378, 30.50925469, 9.205378571, 9.928658316, 14.26833679, 31.52842161, 15.58339087, 1.578064898, 4.109544005, 116.1850281, 0.230134464, 2.334220995, 13.11766446, 4.602689286, 14.20258408, 6.016372423, 6.93691028, 1.808199362, 0.723279745, 4.405431173, 77.98270704, 0.920537857, 50.62958214, 19.85731663, 2.925995332, 47.63783411, 1.052043265, 27.22161949, 6.27938324, 41.8844725, 11.57247592, 36.55850347, 37.24890686, 35.5064602, 31.03527633, 26.95860867, 30.50925469, 27.91202288, 23.21070454, 25.31479107, 17.95048821, 18.93677878, 24.1969951, 114.771345, 109.2481178, 72.42660354, 15.51763816, 111.2535753, 81.92786928, 24.65726403, 26.20245258, 49.61041523, 37.34753592, 17.16145577, 1.183548673, 14.43271855, 16.60255778, 14.79435842, 4.734194694, 25.51204918, 74.03754479, 53.58845383, 41.22694546, 33.89551895, 35.83522372, 57.10622349, 38.76121906, 63.97738107, 40.04339679, 12.98615906, 25.51204918, 71.04579676], "n": 89, "events": 10}, "low": {"points": [[0.0, 1.0], [0.0, 1.0], [0.065752704, 1.0], [0.098629056, 1.0], [0.789032449, 1.0], [0.854785153, 1.0], [0.887661505, 0.9882352941176465], [1.052043265, 0.9882352941176465], [1.150672321, 0.9882352941176465], [1.28217773, 0.9882352941176465], [1.413683138, 0.9882352941176465], [1.61094125, 0.9882352941176465], [2.301344643, 0.9882352941176465], [2.531479107, 0.9754010695187159], [2.89311898, 0.9754010695187159], [3.649275076, 0.9754010695187159], [4.043791301, 0.9754010695187159], [4.339678469, 0.9754010695187159], [4.471183877, 0.9754010695187159], [6.312259592, 0.9754010695187159], [7.101292041, 0.9754010695187159], [8.087582602, 0.9754010695187159], [8.777985995, 0.9754010695187159], [9.008120459, 0.9754010695187159], [9.731400204, 0.9754010695187159], [10.4218036, 0.9754010695187159], [12.39438472, 0.9601604278074861], [13.08478811, 0.9601604278074861], [13.87382056, 0.9601604278074861], [14.16970773, 0.9601604278074861], [16.14228885, 0.9601604278074861], [17.6874774, 0.9601604278074861], [17.95048821, 0.9601604278074861], [18.11486997, 0.9423796791443846], [18.44363349, 0.9423796791443846], [19.03540783, 0.9423796791443846], [19.29841865, 0.9423796791443846], [19.331295, 0.9235320855614968], [19.59430582, 0.9235320855614968], [19.85731663, 0.9235320855614968], [19.92306934, 0.9235320855614968], [20.0874511, 0.9235320855614968], [21.30387612, 0.9025427199805538], [22.32304304, 0.9025427199805538], [23.76960253, 0.9025427199805538], [23.90110793, 0.9025427199805538], [24.16411875, 0.9025427199805538], [24.36137686, 0.9025427199805538], [24.82164579, 0.8787915957705392], [25.05178025, 0.8787915957705392], [25.18328566, 0.8787915957705392], [25.61067824, 0.8787915957705392], [26.82710327, 0.8787915957705392], [29.16132426, 0.8787915957705392], [29.91748036, 0.8787915957705392], [31.4626689, 0.8787915957705392], [31.59417431, 0.8787915957705392], [33.99414801, 0.8787915957705392], [34.25715883, 0.8787915957705392], [37.51191768, 0.8787915957705392], [40.70092383, 0.8787915957705392], [41.78584344, 0.8787915957705392], [42.34474143, 0.8787915957705392], [42.47624684, 0.8787915957705392], [42.772134, 0.8787915957705392], [43.06802117, 0.8787915957705392], [44.51458066, 0.8787915957705392], [45.82963474, 0.8787915957705392], [48.42686656, 0.8787915957705392], [51.22135648, 0.8787915957705392], [58.8815465, 0.8787915957705392], [62.0376763, 0.8787915957705392], [68.61294671, 0.8787915957705392], [69.66498997, 0.8787915957705392], [72.78824342, 0.8787915957705392], [74.89232995, 0.7989014507004902], [78.2128415, 0.7989014507004902], [87.48397278, 0.7989014507004902], [93.10582898, 0.7989014507004902], [106.7495151, 0.7989014507004902], [107.9001874, 0.6657512089170752], [110.0371503, 0.6657512089170752], [110.5302956, 0.6657512089170752], [121.0507282, 0.6657512089170752], [127.5602459, 0.6657512089170752], [225.7290331, 0.0]], "censors": [31.4626689, 4.043791301, 17.95048821, 58.8815465, 16.14228885, 19.03540783, 1.052043265, 14.16970773, 87.48397278, 1.28217773, 10.4218036, 13.08478811, 1.150672321, 69.66498997, 6.312259592, 26.82710327, 29.91748036, 9.008120459, 33.99414801, 1.413683138, 3.649275076, 8.777985995, 48.42686656, 0.065752704, 41.78584344, 12.39438472, 17.95048821, 25.18328566, 2.301344643, 0.789032449, 13.08478811, 8.087582602, 7.101292041, 37.51191768, 0.854785153, 19.29841865, 25.05178025, 23.90110793, 72.78824342, 44.51458066, 13.87382056, 2.89311898, 20.0874511, 31.59417431, 40.70092383, 42.772134, 9.731400204, 110.0371503, 1.413683138, 0.098629056, 51.22135648, 68.61294671, 106.7495151, 110.5302956, 121.0507282, 4.339678469, 19.92306934, 42.47624684, 20.0874511, 19.85731663, 18.44363349, 17.6874774, 25.61067824, 34.25715883, 4.471183877, 127.5602459, 29.16132426, 19.59430582, 43.06802117, 42.34474143, 24.16411875, 22.32304304, 24.36137686, 45.82963474, 62.0376763, 1.61094125, 23.76960253, 78.2128415, 93.10582898], "n": 89, "events": 10}}, "CD276": {"median": 1854.97, "high": {"points": [[0.0, 1.0], [0.0, 1.0], [0.098629056, 1.0], [0.723279745, 1.0], [0.920537857, 1.0], [1.052043265, 1.0], [1.249301378, 1.0], [1.28217773, 1.0], [1.413683138, 1.0], [1.61094125, 1.0], [1.808199362, 1.0], [2.268468291, 0.9873417721518987], [2.531479107, 0.9746835443037978], [2.89311898, 0.9746835443037978], [2.925995332, 0.9746835443037978], [3.123253444, 0.9616877637130812], [4.043791301, 0.9616877637130812], [4.405431173, 0.9616877637130812], [6.016372423, 0.9616877637130812], [6.246506888, 0.9481428656326155], [6.93691028, 0.9481428656326155], [8.087582602, 0.9481428656326155], [9.731400204, 0.9481428656326155], [11.57247592, 0.9481428656326155], [12.39438472, 0.933777064638182], [12.98615906, 0.933777064638182], [13.08478811, 0.933777064638182], [13.11766446, 0.933777064638182], [13.87382056, 0.933777064638182], [14.16970773, 0.933777064638182], [14.26833679, 0.933777064638182], [14.43271855, 0.933777064638182], [14.79435842, 0.933777064638182], [15.58339087, 0.933777064638182], [17.16145577, 0.933777064638182], [17.7532301, 0.933777064638182], [17.95048821, 0.933777064638182], [18.93677878, 0.933777064638182], [19.03540783, 0.933777064638182], [19.331295, 0.9154677104295902], [19.59430582, 0.9154677104295902], [19.92306934, 0.8967846959310274], [20.0874511, 0.8967846959310274], [21.30387612, 0.8772893764542657], [22.32304304, 0.8772893764542657], [23.11207548, 0.8772893764542657], [23.21070454, 0.8772893764542657], [23.76960253, 0.8772893764542657], [24.1969951, 0.8772893764542657], [24.36137686, 0.8772893764542657], [24.65726403, 0.8772893764542657], [25.05178025, 0.8772893764542657], [25.18328566, 0.8772893764542657], [25.31479107, 0.8772893764542657], [25.51204918, 0.8772893764542657], [26.20245258, 0.8772893764542657], [26.95860867, 0.8772893764542657], [27.22161949, 0.8772893764542657], [27.91202288, 0.8772893764542657], [29.02981885, 0.8772893764542657], [29.16132426, 0.8459576130094707], [29.91748036, 0.8459576130094707], [30.50925469, 0.8134207817398754], [31.03527633, 0.8134207817398754], [33.89551895, 0.8134207817398754], [35.5064602, 0.8134207817398754], [36.55850347, 0.8134207817398754], [37.24890686, 0.8134207817398754], [38.76121906, 0.8134207817398754], [41.78584344, 0.8134207817398754], [42.34474143, 0.8134207817398754], [44.51458066, 0.8134207817398754], [47.63783411, 0.8134207817398754], [48.42686656, 0.8134207817398754], [48.52549561, 0.7508499523752696], [50.62958214, 0.7508499523752696], [51.22135648, 0.7508499523752696], [53.58845383, 0.7508499523752696], [57.10622349, 0.7508499523752696], [58.8815465, 0.7508499523752696], [74.03754479, 0.7508499523752696], [74.89232995, 0.6257082936460581], [77.98270704, 0.6257082936460581], [87.48397278, 0.6257082936460581], [107.9001874, 0.4171388624307053], [109.2481178, 0.4171388624307053], [225.7290331, 0.0]], "censors": [29.02981885, 4.043791301, 17.7532301, 23.11207548, 1.249301378, 58.8815465, 19.03540783, 1.052043265, 30.50925469, 14.16970773, 14.26833679, 87.48397278, 15.58339087, 1.28217773, 13.08478811, 29.91748036, 13.11766446, 1.413683138, 48.42686656, 41.78584344, 6.016372423, 17.95048821, 6.93691028, 1.808199362, 0.723279745, 25.18328566, 4.405431173, 77.98270704, 0.920537857, 50.62958214, 8.087582602, 2.925995332, 47.63783411, 27.22161949, 25.05178025, 44.51458066, 13.87382056, 11.57247592, 2.89311898, 20.0874511, 36.55850347, 37.24890686, 35.5064602, 31.03527633, 26.95860867, 27.91202288, 23.21070454, 25.31479107, 18.93677878, 24.1969951, 9.731400204, 109.2481178, 1.413683138, 0.098629056, 51.22135648, 24.65726403, 26.20245258, 20.0874511, 17.16145577, 14.43271855, 14.79435842, 25.51204918, 19.59430582, 74.03754479, 53.58845383, 42.34474143, 33.89551895, 57.10622349, 38.76121906, 22.32304304, 24.36137686, 12.98615906, 1.61094125, 23.76960253, 25.51204918], "n": 89, "events": 14}, "low": {"points": [[0.0, 1.0], [0.0, 0.9887640449438208], [0.065752704, 0.9887640449438208], [0.230134464, 0.9887640449438208], [0.789032449, 0.9887640449438208], [0.854785153, 0.9887640449438208], [0.887661505, 0.9769930444087759], [1.052043265, 0.9769930444087759], [1.150672321, 0.9769930444087759], [1.183548673, 0.9769930444087759], [1.578064898, 0.9769930444087759], [2.301344643, 0.9769930444087759], [2.334220995, 0.9769930444087759], [3.649275076, 0.9769930444087759], [4.109544005, 0.9769930444087759], [4.339678469, 0.9769930444087759], [4.471183877, 0.9769930444087759], [4.602689286, 0.9769930444087759], [4.734194694, 0.9769930444087759], [5.884867015, 0.9769930444087759], [6.27938324, 0.9769930444087759], [6.312259592, 0.9769930444087759], [7.101292041, 0.9769930444087759], [8.777985995, 0.9769930444087759], [9.008120459, 0.9769930444087759], [9.205378571, 0.9769930444087759], [9.928658316, 0.9769930444087759], [10.4218036, 0.9769930444087759], [12.39438472, 0.9769930444087759], [13.08478811, 0.9769930444087759], [14.20258408, 0.9769930444087759], [15.51763816, 0.9769930444087759], [16.14228885, 0.9769930444087759], [16.60255778, 0.9769930444087759], [17.6874774, 0.9769930444087759], [17.95048821, 0.9769930444087759], [18.11486997, 0.9585592133821953], [18.44363349, 0.9585592133821953], [19.29841865, 0.9585592133821953], [19.85731663, 0.9585592133821953], [19.92306934, 0.9585592133821953], [20.58059638, 0.9381643365017233], [23.90110793, 0.9381643365017233], [24.16411875, 0.9381643365017233], [24.82164579, 0.9168424197630478], [25.38054378, 0.8955205030243724], [25.61067824, 0.8955205030243724], [26.82710327, 0.8955205030243724], [26.89285597, 0.8955205030243724], [28.07640464, 0.8955205030243724], [29.16132426, 0.8955205030243724], [30.50925469, 0.8955205030243724], [31.4626689, 0.8955205030243724], [31.52842161, 0.8955205030243724], [31.59417431, 0.8955205030243724], [33.99414801, 0.8955205030243724], [34.25715883, 0.8955205030243724], [35.01331492, 0.8955205030243724], [35.83522372, 0.8955205030243724], [37.34753592, 0.8955205030243724], [37.51191768, 0.8955205030243724], [40.04339679, 0.8955205030243724], [40.70092383, 0.8955205030243724], [41.22694546, 0.8955205030243724], [41.8844725, 0.8955205030243724], [42.47624684, 0.8955205030243724], [42.772134, 0.8955205030243724], [43.06802117, 0.8955205030243724], [45.82963474, 0.8955205030243724], [49.61041523, 0.8955205030243724], [62.0376763, 0.8955205030243724], [63.97738107, 0.8955205030243724], [68.61294671, 0.8955205030243724], [69.66498997, 0.8955205030243724], [71.04579676, 0.8955205030243724], [72.42660354, 0.8955205030243724], [72.78824342, 0.8955205030243724], [78.2128415, 0.8955205030243724], [81.92786928, 0.8955205030243724], [93.10582898, 0.8955205030243724], [106.7495151, 0.8955205030243724], [110.0371503, 0.8955205030243724], [110.5302956, 0.8955205030243724], [111.2535753, 0.8955205030243724], [114.771345, 0.8955205030243724], [116.1850281, 0.8955205030243724], [121.0507282, 0.8955205030243724], [127.5602459, 0.8955205030243724]], "censors": [26.89285597, 31.4626689, 5.884867015, 17.95048821, 28.07640464, 35.01331492, 16.14228885, 9.205378571, 9.928658316, 31.52842161, 1.578064898, 10.4218036, 4.109544005, 1.150672321, 69.66498997, 116.1850281, 0.230134464, 6.312259592, 2.334220995, 26.82710327, 9.008120459, 33.99414801, 3.649275076, 4.602689286, 14.20258408, 8.777985995, 0.065752704, 12.39438472, 2.301344643, 0.789032449, 13.08478811, 19.85731663, 7.101292041, 37.51191768, 1.052043265, 0.854785153, 19.29841865, 23.90110793, 6.27938324, 72.78824342, 41.8844725, 31.59417431, 40.70092383, 42.772134, 30.50925469, 17.95048821, 114.771345, 72.42660354, 110.0371503, 15.51763816, 111.2535753, 68.61294671, 81.92786928, 106.7495151, 110.5302956, 121.0507282, 49.61041523, 4.339678469, 37.34753592, 19.92306934, 42.47624684, 1.183548673, 19.85731663, 18.44363349, 16.60255778, 17.6874774, 25.61067824, 34.25715883, 4.471183877, 4.734194694, 127.5602459, 29.16132426, 41.22694546, 43.06802117, 24.16411875, 35.83522372, 63.97738107, 40.04339679, 45.82963474, 62.0376763, 71.04579676, 78.2128415, 93.10582898], "n": 89, "events": 6}}, "HHLA2": {"median": 1.597, "high": {"points": [[0.0, 1.0], [0.0, 1.0], [0.065752704, 1.0], [0.098629056, 1.0], [0.789032449, 1.0], [0.854785153, 1.0], [0.887661505, 0.9882352941176465], [1.052043265, 0.9882352941176465], [1.150672321, 0.9882352941176465], [1.249301378, 0.9882352941176465], [1.28217773, 0.9882352941176465], [1.578064898, 0.9882352941176465], [1.61094125, 0.9882352941176465], [2.301344643, 0.9882352941176465], [2.89311898, 0.9882352941176465], [3.123253444, 0.9750588235294121], [3.649275076, 0.9750588235294121], [4.109544005, 0.9750588235294121], [4.405431173, 0.9750588235294121], [4.734194694, 0.9750588235294121], [6.016372423, 0.9750588235294121], [6.246506888, 0.9609275362318843], [6.27938324, 0.9609275362318843], [6.312259592, 0.9609275362318843], [8.087582602, 0.9609275362318843], [9.731400204, 0.9609275362318843], [10.4218036, 0.9609275362318843], [11.57247592, 0.9609275362318843], [12.39438472, 0.9609275362318843], [12.98615906, 0.9609275362318843], [13.08478811, 0.9609275362318843], [13.11766446, 0.9609275362318843], [13.87382056, 0.9609275362318843], [14.20258408, 0.9609275362318843], [14.26833679, 0.9609275362318843], [14.79435842, 0.9609275362318843], [15.51763816, 0.9609275362318843], [17.6874774, 0.9609275362318843], [17.7532301, 0.9609275362318843], [17.95048821, 0.9609275362318843], [18.11486997, 0.941316770186336], [18.44363349, 0.941316770186336], [18.93677878, 0.941316770186336], [19.331295, 0.9208533621388068], [19.59430582, 0.9208533621388068], [19.85731663, 0.9208533621388068], [20.0874511, 0.9208533621388068], [21.30387612, 0.8978320280853365], [23.11207548, 0.8978320280853365], [23.21070454, 0.8978320280853365], [23.76960253, 0.8978320280853365], [24.36137686, 0.8978320280853365], [25.51204918, 0.8978320280853365], [25.61067824, 0.8978320280853365], [26.20245258, 0.8978320280853365], [26.95860867, 0.8978320280853365], [27.22161949, 0.8978320280853365], [29.16132426, 0.8679042938158253], [30.50925469, 0.8379765595463139], [31.4626689, 0.8379765595463139], [35.01331492, 0.8379765595463139], [35.83522372, 0.8379765595463139], [36.55850347, 0.8379765595463139], [37.34753592, 0.8379765595463139], [37.51191768, 0.8379765595463139], [40.04339679, 0.8379765595463139], [41.22694546, 0.8379765595463139], [41.78584344, 0.8379765595463139], [41.8844725, 0.8379765595463139], [42.34474143, 0.8379765595463139], [42.772134, 0.8379765595463139], [47.63783411, 0.8379765595463139], [50.62958214, 0.8379765595463139], [53.58845383, 0.8379765595463139], [58.8815465, 0.8379765595463139], [62.0376763, 0.8379765595463139], [68.61294671, 0.8379765595463139], [71.04579676, 0.8379765595463139], [74.03754479, 0.8379765595463139], [74.89232995, 0.7182656224682691], [81.92786928, 0.7182656224682691], [93.10582898, 0.7182656224682691], [110.5302956, 0.7182656224682691], [114.771345, 0.7182656224682691], [116.1850281, 0.7182656224682691], [121.0507282, 0.7182656224682691]], "censors": [31.4626689, 17.7532301, 35.01331492, 23.11207548, 1.249301378, 58.8815465, 1.052043265, 14.26833679, 1.578064898, 1.28217773, 10.4218036, 4.109544005, 13.08478811, 1.150672321, 116.1850281, 6.312259592, 13.11766446, 3.649275076, 14.20258408, 0.065752704, 41.78584344, 6.016372423, 12.39438472, 2.301344643, 4.405431173, 0.789032449, 13.08478811, 50.62958214, 8.087582602, 19.85731663, 47.63783411, 37.51191768, 1.052043265, 0.854785153, 27.22161949, 6.27938324, 41.8844725, 13.87382056, 11.57247592, 2.89311898, 20.0874511, 36.55850347, 26.95860867, 42.772134, 30.50925469, 23.21070454, 17.95048821, 18.93677878, 9.731400204, 114.771345, 15.51763816, 0.098629056, 68.61294671, 81.92786928, 110.5302956, 121.0507282, 26.20245258, 37.34753592, 20.0874511, 19.85731663, 18.44363349, 17.6874774, 25.61067824, 14.79435842, 4.734194694, 25.51204918, 19.59430582, 74.03754479, 53.58845383, 41.22694546, 42.34474143, 35.83522372, 24.36137686, 40.04339679, 62.0376763, 12.98615906, 1.61094125, 23.76960253, 71.04579676, 93.10582898], "n": 89, "events": 9}, "low": {"points": [[0.0, 1.0], [0.0, 0.9887640449438208], [0.230134464, 0.9887640449438208], [0.723279745, 0.9887640449438208], [0.920537857, 0.9887640449438208], [1.183548673, 0.9887640449438208], [1.413683138, 0.9887640449438208], [1.808199362, 0.9887640449438208], [2.268468291, 0.9765570814259951], [2.334220995, 0.9765570814259951], [2.531479107, 0.964195599382628], [2.925995332, 0.964195599382628], [4.043791301, 0.964195599382628], [4.339678469, 0.964195599382628], [4.471183877, 0.964195599382628], [4.602689286, 0.964195599382628], [5.884867015, 0.964195599382628], [6.93691028, 0.964195599382628], [7.101292041, 0.964195599382628], [8.777985995, 0.964195599382628], [9.008120459, 0.964195599382628], [9.205378571, 0.964195599382628], [9.928658316, 0.964195599382628], [12.39438472, 0.9495865751495579], [14.16970773, 0.9495865751495579], [14.43271855, 0.9495865751495579], [15.58339087, 0.9495865751495579], [16.14228885, 0.9495865751495579], [16.60255778, 0.9495865751495579], [17.16145577, 0.9495865751495579], [17.95048821, 0.9495865751495579], [19.03540783, 0.9495865751495579], [19.29841865, 0.9495865751495579], [19.92306934, 0.9323213646922932], [20.58059638, 0.9147303955471556], [22.32304304, 0.9147303955471556], [23.90110793, 0.9147303955471556], [24.16411875, 0.9147303955471556], [24.1969951, 0.9147303955471556], [24.65726403, 0.9147303955471556], [24.82164579, 0.8952680467057269], [25.05178025, 0.8952680467057269], [25.18328566, 0.8952680467057269], [25.31479107, 0.8952680467057269], [25.38054378, 0.8744478595730357], [25.51204918, 0.8744478595730357], [26.82710327, 0.8744478595730357], [26.89285597, 0.8744478595730357], [27.91202288, 0.8744478595730357], [28.07640464, 0.8744478595730357], [29.02981885, 0.8744478595730357], [29.16132426, 0.8744478595730357], [29.91748036, 0.8744478595730357], [30.50925469, 0.8744478595730357], [31.03527633, 0.8744478595730357], [31.52842161, 0.8744478595730357], [31.59417431, 0.8744478595730357], [33.89551895, 0.8744478595730357], [33.99414801, 0.8744478595730357], [34.25715883, 0.8744478595730357], [35.5064602, 0.8744478595730357], [37.24890686, 0.8744478595730357], [38.76121906, 0.8744478595730357], [40.70092383, 0.8744478595730357], [42.47624684, 0.8744478595730357], [43.06802117, 0.8744478595730357], [44.51458066, 0.8744478595730357], [45.82963474, 0.8744478595730357], [48.42686656, 0.8744478595730357], [48.52549561, 0.8258674229300895], [49.61041523, 0.8258674229300895], [51.22135648, 0.8258674229300895], [57.10622349, 0.8258674229300895], [63.97738107, 0.8258674229300895], [69.66498997, 0.8258674229300895], [72.42660354, 0.8258674229300895], [72.78824342, 0.8258674229300895], [77.98270704, 0.8258674229300895], [78.2128415, 0.8258674229300895], [87.48397278, 0.8258674229300895], [106.7495151, 0.8258674229300895], [107.9001874, 0.6882228524417413], [109.2481178, 0.6882228524417413], [110.0371503, 0.6882228524417413], [111.2535753, 0.6882228524417413], [127.5602459, 0.6882228524417413], [225.7290331, 0.0]], "censors": [26.89285597, 29.02981885, 4.043791301, 5.884867015, 17.95048821, 28.07640464, 16.14228885, 19.03540783, 30.50925469, 9.205378571, 14.16970773, 9.928658316, 87.48397278, 31.52842161, 15.58339087, 69.66498997, 0.230134464, 2.334220995, 26.82710327, 29.91748036, 9.008120459, 33.99414801, 1.413683138, 4.602689286, 8.777985995, 48.42686656, 17.95048821, 6.93691028, 1.808199362, 0.723279745, 25.18328566, 77.98270704, 0.920537857, 2.925995332, 7.101292041, 19.29841865, 25.05178025, 23.90110793, 72.78824342, 44.51458066, 31.59417431, 37.24890686, 35.5064602, 31.03527633, 40.70092383, 27.91202288, 25.31479107, 24.1969951, 109.2481178, 72.42660354, 110.0371503, 111.2535753, 1.413683138, 51.22135648, 106.7495151, 24.65726403, 49.61041523, 4.339678469, 19.92306934, 42.47624684, 17.16145577, 1.183548673, 14.43271855, 16.60255778, 34.25715883, 4.471183877, 127.5602459, 29.16132426, 43.06802117, 33.89551895, 24.16411875, 57.10622349, 38.76121906, 63.97738107, 22.32304304, 45.82963474, 25.51204918, 78.2128415], "n": 89, "events": 11}}, "PC1_composite": {"median": 0.196, "high": {"points": [[0.0, 1.0], [0.0, 0.9887640449438208], [0.065752704, 0.9887640449438208], [0.098629056, 0.9887640449438208], [0.789032449, 0.9887640449438208], [0.887661505, 0.9771315267680107], [0.920537857, 0.9771315267680107], [1.052043265, 0.9771315267680107], [1.150672321, 0.9771315267680107], [1.183548673, 0.9771315267680107], [1.28217773, 0.9771315267680107], [1.578064898, 0.9771315267680107], [2.301344643, 0.9771315267680107], [2.531479107, 0.9644415069398544], [3.123253444, 0.9517514871116982], [3.649275076, 0.9517514871116982], [4.109544005, 0.9517514871116982], [4.339678469, 0.9517514871116982], [4.471183877, 0.9517514871116982], [4.602689286, 0.9517514871116982], [5.884867015, 0.9517514871116982], [6.312259592, 0.9517514871116982], [7.101292041, 0.9517514871116982], [8.777985995, 0.9517514871116982], [9.008120459, 0.9517514871116982], [9.731400204, 0.9517514871116982], [10.4218036, 0.9517514871116982], [12.39438472, 0.9366443206496079], [12.98615906, 0.9366443206496079], [13.08478811, 0.9366443206496079], [13.87382056, 0.9366443206496079], [14.20258408, 0.9366443206496079], [15.58339087, 0.9366443206496079], [16.14228885, 0.9366443206496079], [17.6874774, 0.9366443206496079], [17.95048821, 0.9366443206496079], [18.11486997, 0.9186319298678844], [18.44363349, 0.9186319298678844], [18.93677878, 0.9186319298678844], [19.29841865, 0.9186319298678844], [19.85731663, 0.9186319298678844], [19.92306934, 0.9186319298678844], [20.58059638, 0.8986616705229303], [21.30387612, 0.8786914111779763], [22.32304304, 0.8786914111779763], [23.90110793, 0.8786914111779763], [24.16411875, 0.8786914111779763], [24.36137686, 0.8786914111779763], [25.05178025, 0.8786914111779763], [25.61067824, 0.8786914111779763], [26.82710327, 0.8786914111779763], [26.89285597, 0.8786914111779763], [28.07640464, 0.8786914111779763], [29.16132426, 0.8786914111779763], [29.91748036, 0.8786914111779763], [30.50925469, 0.8786914111779763], [31.03527633, 0.8786914111779763], [31.4626689, 0.8786914111779763], [31.52842161, 0.8786914111779763], [34.25715883, 0.8786914111779763], [37.51191768, 0.8786914111779763], [41.22694546, 0.8786914111779763], [41.78584344, 0.8786914111779763], [41.8844725, 0.8786914111779763], [42.47624684, 0.8786914111779763], [43.06802117, 0.8786914111779763], [45.82963474, 0.8786914111779763], [47.63783411, 0.8786914111779763], [48.42686656, 0.8786914111779763], [49.61041523, 0.8786914111779763], [51.22135648, 0.8786914111779763], [53.58845383, 0.8786914111779763], [58.8815465, 0.8786914111779763], [69.66498997, 0.8786914111779763], [71.04579676, 0.8786914111779763], [72.42660354, 0.8786914111779763], [72.78824342, 0.8786914111779763], [77.98270704, 0.8786914111779763], [81.92786928, 0.8786914111779763], [93.10582898, 0.8786914111779763], [106.7495151, 0.8786914111779763], [109.2481178, 0.8786914111779763], [110.0371503, 0.8786914111779763], [110.5302956, 0.8786914111779763], [116.1850281, 0.8786914111779763], [127.5602459, 0.8786914111779763], [225.7290331, 0.0]], "censors": [26.89285597, 31.4626689, 5.884867015, 17.95048821, 28.07640464, 58.8815465, 16.14228885, 1.052043265, 30.50925469, 31.52842161, 15.58339087, 1.578064898, 1.28217773, 10.4218036, 4.109544005, 13.08478811, 1.150672321, 69.66498997, 116.1850281, 6.312259592, 26.82710327, 29.91748036, 9.008120459, 3.649275076, 4.602689286, 14.20258408, 8.777985995, 48.42686656, 0.065752704, 41.78584344, 12.39438472, 17.95048821, 2.301344643, 0.789032449, 77.98270704, 0.920537857, 7.101292041, 47.63783411, 37.51191768, 19.29841865, 25.05178025, 23.90110793, 72.78824342, 41.8844725, 13.87382056, 31.03527633, 30.50925469, 18.93677878, 9.731400204, 109.2481178, 72.42660354, 110.0371503, 0.098629056, 51.22135648, 81.92786928, 106.7495151, 110.5302956, 49.61041523, 4.339678469, 19.92306934, 42.47624684, 1.183548673, 19.85731663, 18.44363349, 17.6874774, 25.61067824, 34.25715883, 4.471183877, 127.5602459, 29.16132426, 53.58845383, 41.22694546, 43.06802117, 24.16411875, 22.32304304, 24.36137686, 45.82963474, 12.98615906, 71.04579676, 93.10582898], "n": 89, "events": 9}, "low": {"points": [[0.0, 1.0], [0.0, 1.0], [0.230134464, 1.0], [0.723279745, 1.0], [0.854785153, 1.0], [1.052043265, 1.0], [1.249301378, 1.0], [1.413683138, 1.0], [1.61094125, 1.0], [1.808199362, 1.0], [2.268468291, 0.9875000000000004], [2.334220995, 0.9875000000000004], [2.89311898, 0.9875000000000004], [2.925995332, 0.9875000000000004], [4.043791301, 0.9875000000000004], [4.405431173, 0.9875000000000004], [4.734194694, 0.9875000000000004], [6.016372423, 0.9875000000000004], [6.246506888, 0.9737847222222227], [6.27938324, 0.9737847222222227], [6.93691028, 0.9737847222222227], [8.087582602, 0.9737847222222227], [9.205378571, 0.9737847222222227], [9.928658316, 0.9737847222222227], [11.57247592, 0.9737847222222227], [13.08478811, 0.9737847222222227], [13.11766446, 0.9737847222222227], [14.16970773, 0.9737847222222227], [14.26833679, 0.9737847222222227], [14.43271855, 0.9737847222222227], [14.79435842, 0.9737847222222227], [15.51763816, 0.9737847222222227], [16.60255778, 0.9737847222222227], [17.16145577, 0.9737847222222227], [17.7532301, 0.9737847222222227], [17.95048821, 0.9737847222222227], [19.03540783, 0.9737847222222227], [19.331295, 0.9554114255765204], [19.59430582, 0.9554114255765204], [19.85731663, 0.9554114255765204], [19.92306934, 0.93630319706499], [20.0874511, 0.93630319706499], [23.11207548, 0.93630319706499], [23.21070454, 0.93630319706499], [23.76960253, 0.93630319706499], [24.1969951, 0.93630319706499], [24.65726403, 0.93630319706499], [24.82164579, 0.9140102638015378], [25.18328566, 0.9140102638015378], [25.31479107, 0.9140102638015378], [25.38054378, 0.890574103191242], [25.51204918, 0.890574103191242], [26.20245258, 0.890574103191242], [26.95860867, 0.890574103191242], [27.22161949, 0.890574103191242], [27.91202288, 0.890574103191242], [29.02981885, 0.890574103191242], [29.16132426, 0.8618459063141052], [30.50925469, 0.8331177094369684], [31.59417431, 0.8331177094369684], [33.89551895, 0.8331177094369684], [33.99414801, 0.8331177094369684], [35.01331492, 0.8331177094369684], [35.5064602, 0.8331177094369684], [35.83522372, 0.8331177094369684], [36.55850347, 0.8331177094369684], [37.24890686, 0.8331177094369684], [37.34753592, 0.8331177094369684], [38.76121906, 0.8331177094369684], [40.04339679, 0.8331177094369684], [40.70092383, 0.8331177094369684], [42.34474143, 0.8331177094369684], [42.772134, 0.8331177094369684], [44.51458066, 0.8331177094369684], [48.52549561, 0.7736093016200423], [50.62958214, 0.7736093016200423], [57.10622349, 0.7736093016200423], [62.0376763, 0.7736093016200423], [63.97738107, 0.7736093016200423], [68.61294671, 0.7736093016200423], [74.03754479, 0.7736093016200423], [74.89232995, 0.6630936871028934], [78.2128415, 0.6630936871028934], [87.48397278, 0.6630936871028934], [107.9001874, 0.4973202653271701], [111.2535753, 0.4973202653271701], [114.771345, 0.4973202653271701], [121.0507282, 0.4973202653271701]], "censors": [29.02981885, 4.043791301, 17.7532301, 35.01331492, 23.11207548, 1.249301378, 19.03540783, 9.205378571, 14.16970773, 9.928658316, 14.26833679, 87.48397278, 0.230134464, 2.334220995, 13.11766446, 33.99414801, 1.413683138, 6.016372423, 6.93691028, 1.808199362, 0.723279745, 25.18328566, 4.405431173, 13.08478811, 50.62958214, 8.087582602, 19.85731663, 2.925995332, 1.052043265, 0.854785153, 27.22161949, 6.27938324, 44.51458066, 11.57247592, 2.89311898, 20.0874511, 31.59417431, 36.55850347, 37.24890686, 35.5064602, 26.95860867, 40.70092383, 42.772134, 27.91202288, 23.21070454, 25.31479107, 17.95048821, 24.1969951, 114.771345, 15.51763816, 111.2535753, 1.413683138, 68.61294671, 121.0507282, 24.65726403, 26.20245258, 37.34753592, 20.0874511, 17.16145577, 14.43271855, 16.60255778, 14.79435842, 4.734194694, 25.51204918, 19.59430582, 74.03754479, 42.34474143, 33.89551895, 35.83522372, 57.10622349, 38.76121906, 63.97738107, 40.04339679, 62.0376763, 1.61094125, 23.76960253, 25.51204918, 78.2128415], "n": 89, "events": 11}}}, "logrank": [{"gene": "PDCD1", "median_expression": 5.687, "n_high": 89, "events_high": 14, "n_low": 89, "events_low": 6, "p_value": 0.0448, "rank": 1, "bh_critical_value": 0.0071428571428571, "bh_adjusted_p": 0.1887, "significant_after_correction": false}, {"gene": "CD276", "median_expression": 1854.97, "n_high": 89, "events_high": 14, "n_low": 89, "events_low": 6, "p_value": 0.0539, "rank": 2, "bh_critical_value": 0.0142857142857142, "bh_adjusted_p": 0.1887, "significant_after_correction": false}, {"gene": "TIGIT", "median_expression": 3.979, "n_high": 89, "events_high": 12, "n_low": 89, "events_low": 8, "p_value": 0.1413, "rank": 3, "bh_critical_value": 0.0214285714285714, "bh_adjusted_p": 0.3297, "significant_after_correction": false}, {"gene": "CD274", "median_expression": 33.434, "n_high": 89, "events_high": 7, "n_low": 89, "events_low": 13, "p_value": 0.3221, "rank": 4, "bh_critical_value": 0.0285714285714285, "bh_adjusted_p": 0.531, "significant_after_correction": false}, {"gene": "LAG3", "median_expression": 29.576, "n_high": 89, "events_high": 11, "n_low": 89, "events_low": 9, "p_value": 0.3793, "rank": 5, "bh_critical_value": 0.0357142857142857, "bh_adjusted_p": 0.531, "significant_after_correction": false}, {"gene": "VSIR", "median_expression": 512.027, "n_high": 89, "events_high": 10, "n_low": 89, "events_low": 10, "p_value": 0.7796, "rank": 6, "bh_critical_value": 0.0428571428571428, "bh_adjusted_p": 0.8889, "significant_after_correction": false}, {"gene": "HHLA2", "median_expression": 1.597, "n_high": 89, "events_high": 9, "n_low": 89, "events_low": 11, "p_value": 0.8889, "rank": 7, "bh_critical_value": 0.05, "bh_adjusted_p": 0.8889, "significant_after_correction": false}], "cox": [{"gene": "CD276", "hazard_ratio": 1.648, "hr_lower_95": 1.099, "hr_upper_95": 2.471, "p_value": 0.0156, "rank": 1, "bh_adjusted_p": 0.1092, "significant_after_correction": false}, {"gene": "PDCD1", "hazard_ratio": 1.472, "hr_lower_95": 0.955, "hr_upper_95": 2.269, "p_value": 0.0798, "rank": 2, "bh_adjusted_p": 0.179, "significant_after_correction": false}, {"gene": "CD274", "hazard_ratio": 0.658, "hr_lower_95": 0.407, "hr_upper_95": 1.064, "p_value": 0.0876, "rank": 3, "bh_adjusted_p": 0.179, "significant_after_correction": false}, {"gene": "HHLA2", "hazard_ratio": 0.656, "hr_lower_95": 0.396, "hr_upper_95": 1.088, "p_value": 0.1023, "rank": 4, "bh_adjusted_p": 0.179, "significant_after_correction": false}, {"gene": "TIGIT", "hazard_ratio": 1.183, "hr_lower_95": 0.757, "hr_upper_95": 1.849, "p_value": 0.4598, "rank": 5, "bh_adjusted_p": 0.6437, "significant_after_correction": false}, {"gene": "LAG3", "hazard_ratio": 1.113, "hr_lower_95": 0.716, "hr_upper_95": 1.73, "p_value": 0.6341, "rank": 6, "bh_adjusted_p": 0.7398, "significant_after_correction": false}, {"gene": "VSIR", "hazard_ratio": 0.959, "hr_lower_95": 0.592, "hr_upper_95": 1.554, "p_value": 0.8654, "rank": 7, "bh_adjusted_p": 0.8654, "significant_after_correction": false}], "composite": [{"composite": "PC1_composite", "logrank_p_value": 0.4353, "n_high": 89, "events_high": 9, "n_low": 89, "events_low": 11, "cox_hazard_ratio": 0.826, "cox_hr_lower_95": 0.619, "cox_hr_upper_95": 1.102, "cox_p_value": 0.1934, "logrank_bh_q": 0.4699, "cox_bh_q": 0.3868}, {"composite": "MeanZ_composite", "logrank_p_value": 0.4699, "n_high": 89, "events_high": 11, "n_low": 89, "events_low": 9, "cox_hazard_ratio": 1.253, "cox_hr_lower_95": 0.547, "cox_hr_upper_95": 2.869, "cox_p_value": 0.5944, "logrank_bh_q": 0.4699, "cox_bh_q": 0.5944}], "hypoxia_correlation": [{"gene": "CD274", "hypoxia_score": "BUFFA_HYPOXIA_SCORE", "spearman_rho": -0.348, "p_value": 0.0, "rank": 1, "bh_adjusted_p": 0.0, "significant_after_correction": true}, {"gene": "CD274", "hypoxia_score": "WINTER_HYPOXIA_SCORE", "spearman_rho": -0.324, "p_value": 0.0, "rank": 2, "bh_adjusted_p": 0.0, "significant_after_correction": true}, {"gene": "PDCD1", "hypoxia_score": "WINTER_HYPOXIA_SCORE", "spearman_rho": 0.338, "p_value": 0.0, "rank": 3, "bh_adjusted_p": 0.0, "significant_after_correction": true}, {"gene": "VSIR", "hypoxia_score": "WINTER_HYPOXIA_SCORE", "spearman_rho": 0.349, "p_value": 0.0, "rank": 4, "bh_adjusted_p": 0.0, "significant_after_correction": true}, {"gene": "CD276", "hypoxia_score": "BUFFA_HYPOXIA_SCORE", "spearman_rho": 0.376, "p_value": 0.0, "rank": 5, "bh_adjusted_p": 0.0, "significant_after_correction": true}, {"gene": "VSIR", "hypoxia_score": "BUFFA_HYPOXIA_SCORE", "spearman_rho": 0.392, "p_value": 0.0, "rank": 6, "bh_adjusted_p": 0.0, "significant_after_correction": true}, {"gene": "CD276", "hypoxia_score": "WINTER_HYPOXIA_SCORE", "spearman_rho": 0.315, "p_value": 0.0, "rank": 7, "bh_adjusted_p": 0.0, "significant_after_correction": true}, {"gene": "PDCD1", "hypoxia_score": "BUFFA_HYPOXIA_SCORE", "spearman_rho": 0.257, "p_value": 0.0005, "rank": 8, "bh_adjusted_p": 0.0013, "significant_after_correction": true}, {"gene": "CD276", "hypoxia_score": "RAGNUM_HYPOXIA_SCORE", "spearman_rho": 0.243, "p_value": 0.0011, "rank": 9, "bh_adjusted_p": 0.0026, "significant_after_correction": true}, {"gene": "PDCD1", "hypoxia_score": "RAGNUM_HYPOXIA_SCORE", "spearman_rho": 0.204, "p_value": 0.0064, "rank": 10, "bh_adjusted_p": 0.0134, "significant_after_correction": true}, {"gene": "LAG3", "hypoxia_score": "WINTER_HYPOXIA_SCORE", "spearman_rho": 0.2, "p_value": 0.0075, "rank": 11, "bh_adjusted_p": 0.0143, "significant_after_correction": true}, {"gene": "TIGIT", "hypoxia_score": "WINTER_HYPOXIA_SCORE", "spearman_rho": 0.173, "p_value": 0.0209, "rank": 12, "bh_adjusted_p": 0.0366, "significant_after_correction": true}, {"gene": "HHLA2", "hypoxia_score": "BUFFA_HYPOXIA_SCORE", "spearman_rho": -0.12, "p_value": 0.1102, "rank": 13, "bh_adjusted_p": 0.178, "significant_after_correction": false}, {"gene": "CD274", "hypoxia_score": "RAGNUM_HYPOXIA_SCORE", "spearman_rho": -0.105, "p_value": 0.1649, "rank": 14, "bh_adjusted_p": 0.2474, "significant_after_correction": false}, {"gene": "TIGIT", "hypoxia_score": "RAGNUM_HYPOXIA_SCORE", "spearman_rho": 0.097, "p_value": 0.1992, "rank": 15, "bh_adjusted_p": 0.2789, "significant_after_correction": false}, {"gene": "HHLA2", "hypoxia_score": "WINTER_HYPOXIA_SCORE", "spearman_rho": 0.092, "p_value": 0.2237, "rank": 16, "bh_adjusted_p": 0.2936, "significant_after_correction": false}, {"gene": "LAG3", "hypoxia_score": "RAGNUM_HYPOXIA_SCORE", "spearman_rho": 0.076, "p_value": 0.3155, "rank": 17, "bh_adjusted_p": 0.3897, "significant_after_correction": false}, {"gene": "VSIR", "hypoxia_score": "RAGNUM_HYPOXIA_SCORE", "spearman_rho": 0.072, "p_value": 0.3375, "rank": 18, "bh_adjusted_p": 0.3938, "significant_after_correction": false}, {"gene": "HHLA2", "hypoxia_score": "RAGNUM_HYPOXIA_SCORE", "spearman_rho": -0.059, "p_value": 0.4363, "rank": 19, "bh_adjusted_p": 0.481, "significant_after_correction": false}, {"gene": "TIGIT", "hypoxia_score": "BUFFA_HYPOXIA_SCORE", "spearman_rho": 0.056, "p_value": 0.4581, "rank": 20, "bh_adjusted_p": 0.481, "significant_after_correction": false}, {"gene": "LAG3", "hypoxia_score": "BUFFA_HYPOXIA_SCORE", "spearman_rho": -0.021, "p_value": 0.7789, "rank": 21, "bh_adjusted_p": 0.7789, "significant_after_correction": false}], "hypoxia_adjusted_cox": [{"gene": "CD276", "adjusted_hazard_ratio": 1.613, "adjusted_hr_lower_95": 1.043, "adjusted_hr_upper_95": 2.494, "adjusted_p_value": 0.0315}, {"gene": "PDCD1", "adjusted_hazard_ratio": 1.427, "adjusted_hr_lower_95": 0.918, "adjusted_hr_upper_95": 2.218, "adjusted_p_value": 0.1146}, {"gene": "CD274", "adjusted_hazard_ratio": 0.689, "adjusted_hr_lower_95": 0.412, "adjusted_hr_upper_95": 1.152, "adjusted_p_value": 0.1553}], "patients": [{"CD274": 6.609, "PDCD1": 0.625, "TIGIT": 1.394, "LAG3": 3.429, "VSIR": 9.193, "CD276": 10.497, "HHLA2": 1.06, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -34, "event": 0}, {"CD274": 6.533, "PDCD1": 0.86, "TIGIT": 1.396, "LAG3": 3.92, "VSIR": 8.612, "CD276": 10.148, "HHLA2": 2.858, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -10, "WINTER_HYPOXIA_SCORE": -36, "event": 0}, {"CD274": 6.832, "PDCD1": 3.051, "TIGIT": 3.248, "LAG3": 4.353, "VSIR": 10.212, "CD276": 11.086, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -26, "WINTER_HYPOXIA_SCORE": -46, "event": 0}, {"CD274": 7.183, "PDCD1": 4.262, "TIGIT": 4.376, "LAG3": 7.817, "VSIR": 8.402, "CD276": 11.011, "HHLA2": 1.128, "BUFFA_HYPOXIA_SCORE": -33, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -44, "event": 0}, {"CD274": 4.118, "PDCD1": 3.847, "TIGIT": 1.991, "LAG3": 5.011, "VSIR": 10.378, "CD276": 11.433, "HHLA2": 1.799, "BUFFA_HYPOXIA_SCORE": 13, "RAGNUM_HYPOXIA_SCORE": -8, "WINTER_HYPOXIA_SCORE": -18, "event": 0}, {"CD274": 4.682, "PDCD1": 0.866, "TIGIT": 1.794, "LAG3": 3.982, "VSIR": 9.096, "CD276": 10.693, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -23, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 6.957, "PDCD1": 1.515, "TIGIT": 2.846, "LAG3": 3.87, "VSIR": 8.849, "CD276": 10.687, "HHLA2": 1.162, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 6.596, "PDCD1": 1.235, "TIGIT": 1.704, "LAG3": 9.917, "VSIR": 7.615, "CD276": 11.387, "HHLA2": 2.463, "BUFFA_HYPOXIA_SCORE": -23, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -34, "event": 1}, {"CD274": 7.017, "PDCD1": 0.816, "TIGIT": 1.334, "LAG3": 2.661, "VSIR": 9.752, "CD276": 10.039, "HHLA2": 0.465, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -44, "event": 0}, {"CD274": 5.656, "PDCD1": 4.995, "TIGIT": 4.582, "LAG3": 5.496, "VSIR": 9.269, "CD276": 10.272, "HHLA2": 1.467, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -16, "event": 0}, {"CD274": 2.485, "PDCD1": 2.485, "TIGIT": 2.981, "LAG3": 5.24, "VSIR": 9.749, "CD276": 11.084, "HHLA2": 2.754, "BUFFA_HYPOXIA_SCORE": -9, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -18, "event": 0}, {"CD274": 6.198, "PDCD1": 3.901, "TIGIT": 4.292, "LAG3": 8.998, "VSIR": 9.4, "CD276": 12.034, "HHLA2": 2.767, "BUFFA_HYPOXIA_SCORE": -33, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -38, "event": 0}, {"CD274": 5.68, "PDCD1": 3.93, "TIGIT": 3.411, "LAG3": 5.074, "VSIR": 10.657, "CD276": 12.644, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -1, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -6, "event": 1}, {"CD274": 4.9, "PDCD1": 0.0, "TIGIT": 0.0, "LAG3": 3.637, "VSIR": 8.945, "CD276": 11.609, "HHLA2": 1.897, "BUFFA_HYPOXIA_SCORE": -13, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 5.914, "PDCD1": 3.065, "TIGIT": 2.533, "LAG3": 3.976, "VSIR": 8.969, "CD276": 10.731, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -11, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -22, "event": 0}, {"CD274": 4.713, "PDCD1": 2.504, "TIGIT": 2.618, "LAG3": 5.364, "VSIR": 8.979, "CD276": 10.861, "HHLA2": 1.264, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -36, "event": 0}, {"CD274": 4.451, "PDCD1": 1.24, "TIGIT": 1.896, "LAG3": 4.358, "VSIR": 8.085, "CD276": 11.058, "HHLA2": 1.896, "BUFFA_HYPOXIA_SCORE": -13, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -24, "event": 0}, {"CD274": 1.983, "PDCD1": 3.117, "TIGIT": 0.0, "LAG3": 4.18, "VSIR": 11.047, "CD276": 10.982, "HHLA2": 0.67, "BUFFA_HYPOXIA_SCORE": 13, "RAGNUM_HYPOXIA_SCORE": -10, "WINTER_HYPOXIA_SCORE": -2, "event": 0}, {"CD274": 3.071, "PDCD1": 2.736, "TIGIT": 2.299, "LAG3": 3.722, "VSIR": 11.058, "CD276": 10.714, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -13, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 5.125, "PDCD1": 3.531, "TIGIT": 3.531, "LAG3": 7.651, "VSIR": 8.5, "CD276": 11.34, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -5, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -22, "event": 0}, {"CD274": 4.383, "PDCD1": 2.969, "TIGIT": 3.811, "LAG3": 5.454, "VSIR": 9.341, "CD276": 10.422, "HHLA2": 1.164, "BUFFA_HYPOXIA_SCORE": -7, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -10, "event": 0}, {"CD274": 2.17, "PDCD1": 3.15, "TIGIT": 1.46, "LAG3": 3.728, "VSIR": 10.691, "CD276": 11.579, "HHLA2": 1.46, "BUFFA_HYPOXIA_SCORE": -3, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -10, "event": 0}, {"CD274": 5.342, "PDCD1": 3.827, "TIGIT": 3.904, "LAG3": 6.031, "VSIR": 8.885, "CD276": 11.125, "HHLA2": 1.352, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -18, "event": 0}, {"CD274": 4.076, "PDCD1": 0.827, "TIGIT": 2.767, "LAG3": 4.551, "VSIR": 10.165, "CD276": 10.589, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": 3, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 4.546, "PDCD1": 0.836, "TIGIT": 1.361, "LAG3": 3.434, "VSIR": 10.34, "CD276": 11.342, "HHLA2": 0.836, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -48, "event": 0}, {"CD274": 3.189, "PDCD1": 1.76, "TIGIT": 0.563, "LAG3": 4.295, "VSIR": 9.438, "CD276": 10.619, "HHLA2": 1.541, "BUFFA_HYPOXIA_SCORE": 13, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -6, "event": 0}, {"CD274": 3.861, "PDCD1": 5.084, "TIGIT": 3.038, "LAG3": 4.557, "VSIR": 9.456, "CD276": 11.19, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -9, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -30, "event": 1}, {"CD274": 6.223, "PDCD1": 1.29, "TIGIT": 0.973, "LAG3": 4.44, "VSIR": 8.282, "CD276": 10.999, "HHLA2": 1.549, "BUFFA_HYPOXIA_SCORE": -13, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 0.615, "PDCD1": 3.249, "TIGIT": 2.393, "LAG3": 4.369, "VSIR": 9.062, "CD276": 10.334, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": 9, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -6, "event": 1}, {"CD274": 3.402, "PDCD1": 2.272, "TIGIT": 1.543, "LAG3": 4.524, "VSIR": 8.767, "CD276": 10.679, "HHLA2": 1.953, "BUFFA_HYPOXIA_SCORE": -9, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -20, "event": 0}, {"CD274": 5.557, "PDCD1": 2.814, "TIGIT": 0.631, "LAG3": 4.801, "VSIR": 10.088, "CD276": 10.175, "HHLA2": 2.275, "BUFFA_HYPOXIA_SCORE": -1, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -22, "event": 0}, {"CD274": 5.901, "PDCD1": 0.884, "TIGIT": 1.985, "LAG3": 4.093, "VSIR": 7.104, "CD276": 10.902, "HHLA2": 2.265, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 1.667, "PDCD1": 3.045, "TIGIT": 0.787, "LAG3": 6.066, "VSIR": 8.142, "CD276": 10.252, "HHLA2": 2.603, "BUFFA_HYPOXIA_SCORE": -31, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 3.564, "PDCD1": 1.731, "TIGIT": 1.731, "LAG3": 4.771, "VSIR": 8.793, "CD276": 10.534, "HHLA2": 0.827, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -36, "event": 0}, {"CD274": 5.405, "PDCD1": 1.875, "TIGIT": 2.116, "LAG3": 4.347, "VSIR": 9.15, "CD276": 10.462, "HHLA2": 1.586, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -24, "event": 0}, {"CD274": 5.387, "PDCD1": 2.531, "TIGIT": 3.514, "LAG3": 4.953, "VSIR": 9.099, "CD276": 10.596, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 5.17, "PDCD1": 0.0, "TIGIT": 2.333, "LAG3": 4.235, "VSIR": 8.017, "CD276": 10.835, "HHLA2": 1.746, "BUFFA_HYPOXIA_SCORE": -11, "RAGNUM_HYPOXIA_SCORE": -10, "WINTER_HYPOXIA_SCORE": -30, "event": 0}, {"CD274": 7.304, "PDCD1": 5.024, "TIGIT": 4.19, "LAG3": 6.236, "VSIR": 9.322, "CD276": 9.536, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -52, "event": 0}, {"CD274": 5.8, "PDCD1": 1.956, "TIGIT": 2.948, "LAG3": 4.114, "VSIR": 8.486, "CD276": 10.529, "HHLA2": 0.971, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -26, "event": 0}, {"CD274": 4.414, "PDCD1": 4.47, "TIGIT": 1.823, "LAG3": 2.387, "VSIR": 8.917, "CD276": 11.184, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -9, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -36, "event": 0}, {"CD274": 3.267, "PDCD1": 4.605, "TIGIT": 4.544, "LAG3": 6.315, "VSIR": 10.399, "CD276": 11.606, "HHLA2": 1.599, "BUFFA_HYPOXIA_SCORE": 9, "RAGNUM_HYPOXIA_SCORE": -10, "WINTER_HYPOXIA_SCORE": -4, "event": 0}, {"CD274": 5.851, "PDCD1": 2.945, "TIGIT": 1.839, "LAG3": 3.625, "VSIR": 6.785, "CD276": 10.67, "HHLA2": 1.348, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -14, "event": 0}, {"CD274": 4.187, "PDCD1": 4.721, "TIGIT": 2.344, "LAG3": 7.13, "VSIR": 8.893, "CD276": 10.446, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -11, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -10, "event": 0}, {"CD274": 1.681, "PDCD1": 3.756, "TIGIT": 2.621, "LAG3": 6.29, "VSIR": 8.848, "CD276": 10.978, "HHLA2": 1.306, "BUFFA_HYPOXIA_SCORE": 5, "RAGNUM_HYPOXIA_SCORE": -10, "WINTER_HYPOXIA_SCORE": -6, "event": 0}, {"CD274": 3.942, "PDCD1": 0.0, "TIGIT": 1.61, "LAG3": 5.819, "VSIR": 8.088, "CD276": 10.434, "HHLA2": 2.352, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -44, "event": 0}, {"CD274": 3.447, "PDCD1": 1.969, "TIGIT": 1.969, "LAG3": 3.522, "VSIR": 8.103, "CD276": 11.084, "HHLA2": 2.345, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -8, "WINTER_HYPOXIA_SCORE": -42, "event": 1}, {"CD274": 3.595, "PDCD1": 0.0, "TIGIT": 0.0, "LAG3": 4.748, "VSIR": 9.398, "CD276": 10.602, "HHLA2": 1.158, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 4.602, "PDCD1": 2.023, "TIGIT": 1.154, "LAG3": 7.118, "VSIR": 9.007, "CD276": 10.821, "HHLA2": 4.407, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -30, "event": 0}, {"CD274": 3.423, "PDCD1": 1.342, "TIGIT": 2.613, "LAG3": 4.963, "VSIR": 7.688, "CD276": 10.403, "HHLA2": 0.596, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -44, "event": 0}, {"CD274": 5.151, "PDCD1": 2.588, "TIGIT": 1.08, "LAG3": 6.754, "VSIR": 8.032, "CD276": 10.89, "HHLA2": 0.639, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 4.945, "PDCD1": 1.346, "TIGIT": 1.02, "LAG3": 4.945, "VSIR": 7.148, "CD276": 10.702, "HHLA2": 1.836, "BUFFA_HYPOXIA_SCORE": -29, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -52, "event": 0}, {"CD274": 5.018, "PDCD1": 2.455, "TIGIT": 1.697, "LAG3": 5.796, "VSIR": 7.255, "CD276": 10.952, "HHLA2": 1.697, "BUFFA_HYPOXIA_SCORE": -23, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -30, "event": 0}, {"CD274": 5.087, "PDCD1": 3.403, "TIGIT": 3.89, "LAG3": 7.374, "VSIR": 9.372, "CD276": 10.919, "HHLA2": 2.394, "BUFFA_HYPOXIA_SCORE": -23, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 3.542, "PDCD1": 5.873, "TIGIT": 0.702, "LAG3": 4.957, "VSIR": 8.677, "CD276": 10.108, "HHLA2": 1.525, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 3.955, "PDCD1": 1.795, "TIGIT": 0.946, "LAG3": 4.893, "VSIR": 8.411, "CD276": 10.937, "HHLA2": 0.946, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -34, "event": 0}, {"CD274": 3.463, "PDCD1": 2.962, "TIGIT": 1.843, "LAG3": 5.045, "VSIR": 8.046, "CD276": 11.206, "HHLA2": 0.404, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -8, "WINTER_HYPOXIA_SCORE": -28, "event": 1}, {"CD274": 7.392, "PDCD1": 4.094, "TIGIT": 3.572, "LAG3": 5.201, "VSIR": 9.869, "CD276": 11.536, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -36, "event": 0}, {"CD274": 3.302, "PDCD1": 1.519, "TIGIT": 1.519, "LAG3": 7.4, "VSIR": 10.489, "CD276": 12.255, "HHLA2": 0.552, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -44, "event": 0}, {"CD274": 7.369, "PDCD1": 2.77, "TIGIT": 3.66, "LAG3": 8.517, "VSIR": 9.573, "CD276": 10.912, "HHLA2": 1.228, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -24, "event": 0}, {"CD274": 5.796, "PDCD1": 4.163, "TIGIT": 1.106, "LAG3": 5.169, "VSIR": 7.939, "CD276": 11.545, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -11, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -26, "event": 0}, {"CD274": 5.072, "PDCD1": 2.415, "TIGIT": 2.021, "LAG3": 5.403, "VSIR": 8.319, "CD276": 10.143, "HHLA2": 3.611, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 7.508, "PDCD1": 3.479, "TIGIT": 3.775, "LAG3": 4.575, "VSIR": 9.465, "CD276": 11.2, "HHLA2": 3.365, "BUFFA_HYPOXIA_SCORE": -5, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -22, "event": 0}, {"CD274": 5.605, "PDCD1": 1.979, "TIGIT": 3.607, "LAG3": 4.266, "VSIR": 8.952, "CD276": 9.967, "HHLA2": 3.113, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -48, "event": 0}, {"CD274": 5.579, "PDCD1": 2.982, "TIGIT": 4.307, "LAG3": 5.445, "VSIR": 8.832, "CD276": 9.969, "HHLA2": 2.911, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 4.363, "PDCD1": 3.96, "TIGIT": 0.0, "LAG3": 3.175, "VSIR": 9.735, "CD276": 11.435, "HHLA2": 1.325, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 2.623, "PDCD1": 2.739, "TIGIT": 1.616, "LAG3": 4.087, "VSIR": 10.142, "CD276": 11.107, "HHLA2": 1.349, "BUFFA_HYPOXIA_SCORE": 1, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -26, "event": 0}, {"CD274": 6.952, "PDCD1": 4.484, "TIGIT": 3.049, "LAG3": 5.276, "VSIR": 8.484, "CD276": 10.979, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -11, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -34, "event": 1}, {"CD274": 3.247, "PDCD1": 3.247, "TIGIT": 2.238, "LAG3": 6.194, "VSIR": 10.143, "CD276": 11.701, "HHLA2": 4.211, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -26, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 7.978, "PDCD1": 4.477, "TIGIT": 5.265, "LAG3": 9.999, "VSIR": 8.71, "CD276": 12.164, "HHLA2": 1.829, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -30, "event": 0}, {"CD274": 2.385, "PDCD1": 2.875, "TIGIT": 0.0, "LAG3": 5.286, "VSIR": 8.273, "CD276": 10.355, "HHLA2": 3.069, "BUFFA_HYPOXIA_SCORE": -37, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -30, "event": 1}, {"CD274": 4.843, "PDCD1": 3.718, "TIGIT": 3.562, "LAG3": 8.378, "VSIR": 9.307, "CD276": 10.689, "HHLA2": 3.477, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -30, "event": 0}, {"CD274": 2.788, "PDCD1": 4.932, "TIGIT": 4.003, "LAG3": 6.45, "VSIR": 10.451, "CD276": 11.357, "HHLA2": 1.052, "BUFFA_HYPOXIA_SCORE": 13, "RAGNUM_HYPOXIA_SCORE": -10, "WINTER_HYPOXIA_SCORE": -4, "event": 0}, {"CD274": 5.789, "PDCD1": 0.0, "TIGIT": 0.856, "LAG3": 8.392, "VSIR": 6.606, "CD276": 10.693, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -60, "event": 0}, {"CD274": 3.967, "PDCD1": 1.676, "TIGIT": 1.676, "LAG3": 4.694, "VSIR": 9.492, "CD276": 11.513, "HHLA2": 2.431, "BUFFA_HYPOXIA_SCORE": 1, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 4.513, "PDCD1": 0.0, "TIGIT": 0.482, "LAG3": 2.798, "VSIR": 6.763, "CD276": 10.116, "HHLA2": 1.578, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -38, "event": 0}, {"CD274": 4.538, "PDCD1": 2.334, "TIGIT": 2.92, "LAG3": 8.667, "VSIR": 9.022, "CD276": 10.621, "HHLA2": 2.713, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -24, "event": 0}, {"CD274": 5.75, "PDCD1": 5.429, "TIGIT": 4.962, "LAG3": 5.728, "VSIR": 8.904, "CD276": 10.526, "HHLA2": 2.424, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 4.927, "PDCD1": 1.732, "TIGIT": 1.732, "LAG3": 3.743, "VSIR": 8.325, "CD276": 10.392, "HHLA2": 1.35, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -26, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 5.911, "PDCD1": 1.229, "TIGIT": 1.482, "LAG3": 2.863, "VSIR": 7.331, "CD276": 10.515, "HHLA2": 1.696, "BUFFA_HYPOXIA_SCORE": -23, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -48, "event": 1}, {"CD274": 6.255, "PDCD1": 3.487, "TIGIT": 3.053, "LAG3": 6.246, "VSIR": 9.24, "CD276": 11.039, "HHLA2": 3.487, "BUFFA_HYPOXIA_SCORE": -7, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -22, "event": 0}, {"CD274": 6.266, "PDCD1": 1.18, "TIGIT": 1.427, "LAG3": 3.632, "VSIR": 7.995, "CD276": 10.922, "HHLA2": 1.18, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -24, "event": 0}, {"CD274": 6.018, "PDCD1": 0.517, "TIGIT": 0.517, "LAG3": 3.329, "VSIR": 7.607, "CD276": 10.855, "HHLA2": 0.517, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -52, "event": 0}, {"CD274": 4.387, "PDCD1": 4.7, "TIGIT": 2.175, "LAG3": 5.129, "VSIR": 9.854, "CD276": 10.708, "HHLA2": 1.562, "BUFFA_HYPOXIA_SCORE": 11, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -18, "event": 0}, {"CD274": 5.13, "PDCD1": 1.31, "TIGIT": 2.154, "LAG3": 2.443, "VSIR": 8.291, "CD276": 10.33, "HHLA2": 0.99, "BUFFA_HYPOXIA_SCORE": -29, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -50, "event": 0}, {"CD274": 5.007, "PDCD1": 2.558, "TIGIT": 3.161, "LAG3": 5.138, "VSIR": 8.022, "CD276": 11.448, "HHLA2": 1.152, "BUFFA_HYPOXIA_SCORE": -3, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -22, "event": 0}, {"CD274": 2.941, "PDCD1": 2.588, "TIGIT": 1.417, "LAG3": 4.608, "VSIR": 9.124, "CD276": 10.444, "HHLA2": 3.225, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -26, "event": 0}, {"CD274": 4.604, "PDCD1": 0.518, "TIGIT": 1.199, "LAG3": 2.628, "VSIR": 8.804, "CD276": 10.888, "HHLA2": 1.659, "BUFFA_HYPOXIA_SCORE": -7, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -38, "event": 0}, {"CD274": 6.8, "PDCD1": 3.707, "TIGIT": 4.08, "LAG3": 5.794, "VSIR": 9.011, "CD276": 11.141, "HHLA2": 2.28, "BUFFA_HYPOXIA_SCORE": -11, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -26, "event": 0}, {"CD274": 7.195, "PDCD1": 4.57, "TIGIT": 1.838, "LAG3": 4.003, "VSIR": 8.824, "CD276": 12.388, "HHLA2": 1.654, "BUFFA_HYPOXIA_SCORE": -7, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -8, "event": 0}, {"CD274": 6.326, "PDCD1": 3.756, "TIGIT": 2.142, "LAG3": 4.291, "VSIR": 8.639, "CD276": 11.257, "HHLA2": 2.37, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -50, "event": 0}, {"CD274": 6.635, "PDCD1": 5.137, "TIGIT": 5.424, "LAG3": 6.127, "VSIR": 8.24, "CD276": 10.341, "HHLA2": 1.353, "BUFFA_HYPOXIA_SCORE": -1, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -30, "event": 0}, {"CD274": 7.206, "PDCD1": 5.443, "TIGIT": 4.545, "LAG3": 8.482, "VSIR": 9.474, "CD276": 12.143, "HHLA2": 3.015, "BUFFA_HYPOXIA_SCORE": -13, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -20, "event": 0}, {"CD274": 6.962, "PDCD1": 6.596, "TIGIT": 3.865, "LAG3": 4.755, "VSIR": 9.175, "CD276": 12.54, "HHLA2": 1.326, "BUFFA_HYPOXIA_SCORE": -13, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -20, "event": 0}, {"CD274": 4.309, "PDCD1": 2.708, "TIGIT": 2.58, "LAG3": 3.658, "VSIR": 9.795, "CD276": 11.038, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -34, "event": 0}, {"CD274": 2.973, "PDCD1": 1.385, "TIGIT": 0.853, "LAG3": 4.534, "VSIR": 9.055, "CD276": 10.957, "HHLA2": 1.144, "BUFFA_HYPOXIA_SCORE": 1, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 4.903, "PDCD1": 4.079, "TIGIT": 1.96, "LAG3": 6.774, "VSIR": 10.082, "CD276": 11.944, "HHLA2": 1.96, "BUFFA_HYPOXIA_SCORE": 7, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -16, "event": 0}, {"CD274": 6.677, "PDCD1": 2.591, "TIGIT": 4.044, "LAG3": 5.569, "VSIR": 8.8, "CD276": 10.825, "HHLA2": 1.174, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -38, "event": 0}, {"CD274": 5.382, "PDCD1": 2.744, "TIGIT": 2.557, "LAG3": 8.627, "VSIR": 8.885, "CD276": 10.199, "HHLA2": 1.944, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 5.263, "PDCD1": 1.234, "TIGIT": 1.486, "LAG3": 2.574, "VSIR": 9.184, "CD276": 10.795, "HHLA2": 1.701, "BUFFA_HYPOXIA_SCORE": -29, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -48, "event": 0}, {"CD274": 5.961, "PDCD1": 6.966, "TIGIT": 4.795, "LAG3": 5.819, "VSIR": 11.227, "CD276": 11.813, "HHLA2": 1.298, "BUFFA_HYPOXIA_SCORE": -5, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -12, "event": 0}, {"CD274": 4.586, "PDCD1": 3.583, "TIGIT": 3.057, "LAG3": 5.421, "VSIR": 9.964, "CD276": 10.948, "HHLA2": 1.629, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -44, "event": 0}, {"CD274": 7.328, "PDCD1": 2.777, "TIGIT": 3.542, "LAG3": 6.289, "VSIR": 9.475, "CD276": 11.585, "HHLA2": 1.377, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -36, "event": 0}, {"CD274": 4.957, "PDCD1": 4.904, "TIGIT": 0.638, "LAG3": 7.181, "VSIR": 10.242, "CD276": 10.836, "HHLA2": 1.919, "BUFFA_HYPOXIA_SCORE": -13, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 3.24, "PDCD1": 1.591, "TIGIT": 1.142, "LAG3": 5.5, "VSIR": 9.944, "CD276": 10.914, "HHLA2": 2.44, "BUFFA_HYPOXIA_SCORE": 15, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -6, "event": 0}, {"CD274": 6.673, "PDCD1": 5.043, "TIGIT": 3.685, "LAG3": 6.31, "VSIR": 9.239, "CD276": 11.711, "HHLA2": 1.349, "BUFFA_HYPOXIA_SCORE": -7, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -20, "event": 0}, {"CD274": 5.512, "PDCD1": 3.231, "TIGIT": 2.883, "LAG3": 3.553, "VSIR": 8.193, "CD276": 10.991, "HHLA2": 1.421, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -52, "event": 0}, {"CD274": 4.132, "PDCD1": 5.183, "TIGIT": 5.351, "LAG3": 7.634, "VSIR": 10.26, "CD276": 10.666, "HHLA2": 3.429, "BUFFA_HYPOXIA_SCORE": -5, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -8, "event": 0}, {"CD274": 3.752, "PDCD1": 1.57, "TIGIT": 1.859, "LAG3": 4.584, "VSIR": 10.318, "CD276": 11.248, "HHLA2": 0.728, "BUFFA_HYPOXIA_SCORE": -7, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -30, "event": 0}, {"CD274": 4.978, "PDCD1": 5.559, "TIGIT": 5.189, "LAG3": 9.664, "VSIR": 8.894, "CD276": 11.703, "HHLA2": 1.941, "BUFFA_HYPOXIA_SCORE": -11, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -20, "event": 1}, {"CD274": 5.968, "PDCD1": 2.607, "TIGIT": 3.023, "LAG3": 3.831, "VSIR": 9.029, "CD276": 10.622, "HHLA2": 0.594, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -38, "event": 1}, {"CD274": 2.274, "PDCD1": 1.342, "TIGIT": 1.342, "LAG3": 4.221, "VSIR": 10.476, "CD276": 10.757, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 5.931, "PDCD1": 2.711, "TIGIT": 1.816, "LAG3": 5.438, "VSIR": 8.887, "CD276": 10.112, "HHLA2": 1.329, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -38, "event": 0}, {"CD274": 6.051, "PDCD1": 2.431, "TIGIT": 3.826, "LAG3": 8.587, "VSIR": 9.026, "CD276": 10.782, "HHLA2": 2.59, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 3.597, "PDCD1": 4.023, "TIGIT": 3.324, "LAG3": 5.837, "VSIR": 9.748, "CD276": 10.104, "HHLA2": 1.255, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 8.009, "PDCD1": 3.595, "TIGIT": 5.098, "LAG3": 4.284, "VSIR": 8.792, "CD276": 12.176, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -5, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -6, "event": 0}, {"CD274": 6.922, "PDCD1": 1.429, "TIGIT": 0.509, "LAG3": 4.723, "VSIR": 7.635, "CD276": 11.037, "HHLA2": 1.824, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -48, "event": 0}, {"CD274": 6.193, "PDCD1": 3.151, "TIGIT": 2.012, "LAG3": 3.78, "VSIR": 8.595, "CD276": 11.03, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -13, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 6.176, "PDCD1": 1.678, "TIGIT": 3.293, "LAG3": 7.301, "VSIR": 8.866, "CD276": 9.859, "HHLA2": 1.678, "BUFFA_HYPOXIA_SCORE": -33, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -48, "event": 0}, {"CD274": 3.419, "PDCD1": 3.698, "TIGIT": 2.617, "LAG3": 5.355, "VSIR": 10.427, "CD276": 10.971, "HHLA2": 1.439, "BUFFA_HYPOXIA_SCORE": -9, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -20, "event": 1}, {"CD274": 5.07, "PDCD1": 2.521, "TIGIT": 2.663, "LAG3": 2.663, "VSIR": 9.676, "CD276": 10.588, "HHLA2": 2.364, "BUFFA_HYPOXIA_SCORE": -11, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -24, "event": 0}, {"CD274": 6.363, "PDCD1": 3.081, "TIGIT": 1.123, "LAG3": 6.925, "VSIR": 8.017, "CD276": 10.305, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 4.634, "PDCD1": 3.397, "TIGIT": 1.758, "LAG3": 4.207, "VSIR": 8.694, "CD276": 9.922, "HHLA2": 2.314, "BUFFA_HYPOXIA_SCORE": -11, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -18, "event": 0}, {"CD274": 1.846, "PDCD1": 5.839, "TIGIT": 2.157, "LAG3": 5.903, "VSIR": 8.814, "CD276": 10.152, "HHLA2": 3.135, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -24, "event": 0}, {"CD274": 4.672, "PDCD1": 1.873, "TIGIT": 1.046, "LAG3": 4.513, "VSIR": 9.676, "CD276": 10.968, "HHLA2": 1.377, "BUFFA_HYPOXIA_SCORE": 5, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -20, "event": 1}, {"CD274": 6.777, "PDCD1": 4.79, "TIGIT": 5.304, "LAG3": 5.948, "VSIR": 9.235, "CD276": 11.393, "HHLA2": 0.991, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 6.699, "PDCD1": 5.678, "TIGIT": 6.239, "LAG3": 7.171, "VSIR": 9.709, "CD276": 10.868, "HHLA2": 2.899, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -22, "event": 0}, {"CD274": 4.963, "PDCD1": 3.182, "TIGIT": 1.266, "LAG3": 3.437, "VSIR": 9.704, "CD276": 10.836, "HHLA2": 0.767, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -50, "event": 0}, {"CD274": 4.756, "PDCD1": 0.467, "TIGIT": 1.103, "LAG3": 4.028, "VSIR": 6.158, "CD276": 10.518, "HHLA2": 0.82, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -42, "event": 0}, {"CD274": 4.657, "PDCD1": 5.306, "TIGIT": 2.574, "LAG3": 5.306, "VSIR": 9.93, "CD276": 10.672, "HHLA2": 1.407, "BUFFA_HYPOXIA_SCORE": -11, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -24, "event": 0}, {"CD274": 7.615, "PDCD1": 1.557, "TIGIT": 1.353, "LAG3": 3.133, "VSIR": 8.788, "CD276": 10.233, "HHLA2": 1.353, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 1.742, "PDCD1": 3.14, "TIGIT": 1.742, "LAG3": 3.578, "VSIR": 8.426, "CD276": 11.586, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -20, "event": 1}, {"CD274": 3.579, "PDCD1": 1.46, "TIGIT": 0.908, "LAG3": 3.287, "VSIR": 8.999, "CD276": 10.689, "HHLA2": 0.524, "BUFFA_HYPOXIA_SCORE": 7, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -18, "event": 0}, {"CD274": 6.622, "PDCD1": 2.661, "TIGIT": 3.066, "LAG3": 3.819, "VSIR": 8.268, "CD276": 11.226, "HHLA2": 1.4, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -4, "WINTER_HYPOXIA_SCORE": -42, "event": 0}, {"CD274": 2.941, "PDCD1": 1.778, "TIGIT": 3.337, "LAG3": 4.824, "VSIR": 9.772, "CD276": 11.386, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": 3, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -14, "event": 0}, {"CD274": 5.914, "PDCD1": 2.332, "TIGIT": 2.546, "LAG3": 3.879, "VSIR": 9.105, "CD276": 10.739, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -36, "event": 0}, {"CD274": 6.577, "PDCD1": 1.218, "TIGIT": 2.495, "LAG3": 5.462, "VSIR": 7.751, "CD276": 10.324, "HHLA2": 2.315, "BUFFA_HYPOXIA_SCORE": -31, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -42, "event": 0}, {"CD274": 7.781, "PDCD1": 3.569, "TIGIT": 4.405, "LAG3": 6.335, "VSIR": 9.314, "CD276": 11.009, "HHLA2": 1.025, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -26, "event": 0}, {"CD274": 6.331, "PDCD1": 0.624, "TIGIT": 1.391, "LAG3": 9.397, "VSIR": 8.499, "CD276": 10.077, "HHLA2": 1.661, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -30, "event": 0}, {"CD274": 6.231, "PDCD1": 3.324, "TIGIT": 3.702, "LAG3": 7.073, "VSIR": 9.896, "CD276": 10.562, "HHLA2": 1.323, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 5.079, "PDCD1": 1.565, "TIGIT": 0.985, "LAG3": 4.778, "VSIR": 8.659, "CD276": 9.42, "HHLA2": 2.434, "BUFFA_HYPOXIA_SCORE": -29, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -52, "event": 0}, {"CD274": 5.444, "PDCD1": 0.507, "TIGIT": 1.178, "LAG3": 1.981, "VSIR": 8.3, "CD276": 10.426, "HHLA2": 1.635, "BUFFA_HYPOXIA_SCORE": -29, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -50, "event": 0}, {"CD274": 1.685, "PDCD1": 2.441, "TIGIT": 2.441, "LAG3": 7.614, "VSIR": 10.324, "CD276": 12.014, "HHLA2": 2.441, "BUFFA_HYPOXIA_SCORE": 9, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": 6, "event": 0}, {"CD274": 8.586, "PDCD1": 3.763, "TIGIT": 4.511, "LAG3": 3.354, "VSIR": 9.915, "CD276": 10.395, "HHLA2": 0.505, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -48, "event": 1}, {"CD274": 4.635, "PDCD1": 2.892, "TIGIT": 0.545, "LAG3": 2.482, "VSIR": 8.157, "CD276": 10.568, "HHLA2": 0.545, "BUFFA_HYPOXIA_SCORE": -23, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 5.169, "PDCD1": 0.592, "TIGIT": 0.0, "LAG3": 5.962, "VSIR": 8.178, "CD276": 10.094, "HHLA2": 1.334, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 5.714, "PDCD1": 4.481, "TIGIT": 3.638, "LAG3": 6.44, "VSIR": 9.395, "CD276": 10.361, "HHLA2": 1.623, "BUFFA_HYPOXIA_SCORE": -29, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -36, "event": 0}, {"CD274": 7.259, "PDCD1": 3.647, "TIGIT": 4.7, "LAG3": 7.323, "VSIR": 10.364, "CD276": 11.204, "HHLA2": 2.157, "BUFFA_HYPOXIA_SCORE": -29, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 4.018, "PDCD1": 2.13, "TIGIT": 2.263, "LAG3": 3.477, "VSIR": 8.61, "CD276": 11.68, "HHLA2": 0.883, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -30, "event": 1}, {"CD274": 3.423, "PDCD1": 0.0, "TIGIT": 2.29, "LAG3": 4.21, "VSIR": 8.929, "CD276": 10.539, "HHLA2": 0.98, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 4.622, "PDCD1": 0.817, "TIGIT": 0.817, "LAG3": 4.088, "VSIR": 6.811, "CD276": 9.659, "HHLA2": 1.336, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -34, "event": 0}, {"CD274": 4.702, "PDCD1": 2.167, "TIGIT": 1.967, "LAG3": 7.718, "VSIR": 8.979, "CD276": 11.168, "HHLA2": 1.735, "BUFFA_HYPOXIA_SCORE": -33, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -48, "event": 0}, {"CD274": 3.354, "PDCD1": 3.468, "TIGIT": 1.421, "LAG3": 6.063, "VSIR": 9.307, "CD276": 11.333, "HHLA2": 1.631, "BUFFA_HYPOXIA_SCORE": 5, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -14, "event": 0}, {"CD274": 4.277, "PDCD1": 1.994, "TIGIT": 2.163, "LAG3": 3.385, "VSIR": 9.817, "CD276": 11.097, "HHLA2": 2.693, "BUFFA_HYPOXIA_SCORE": -3, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -22, "event": 0}, {"CD274": 5.054, "PDCD1": 2.863, "TIGIT": 2.59, "LAG3": 3.093, "VSIR": 9.679, "CD276": 10.594, "HHLA2": 1.629, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -14, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 4.111, "PDCD1": 4.348, "TIGIT": 1.864, "LAG3": 3.226, "VSIR": 8.388, "CD276": 10.245, "HHLA2": 0.526, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -46, "event": 0}, {"CD274": 7.66, "PDCD1": 1.825, "TIGIT": 3.036, "LAG3": 4.552, "VSIR": 8.647, "CD276": 11.149, "HHLA2": 1.825, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 7.407, "PDCD1": 5.727, "TIGIT": 5.716, "LAG3": 6.68, "VSIR": 9.4, "CD276": 10.899, "HHLA2": 0.848, "BUFFA_HYPOXIA_SCORE": -15, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -36, "event": 0}, {"CD274": 5.282, "PDCD1": 1.511, "TIGIT": 1.728, "LAG3": 3.849, "VSIR": 7.948, "CD276": 10.236, "HHLA2": 0.945, "BUFFA_HYPOXIA_SCORE": -29, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -54, "event": 0}, {"CD274": 6.716, "PDCD1": 1.94, "TIGIT": 3.717, "LAG3": 7.938, "VSIR": 9.076, "CD276": 10.424, "HHLA2": 2.084, "BUFFA_HYPOXIA_SCORE": -31, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 4.759, "PDCD1": 3.02, "TIGIT": 3.544, "LAG3": 5.192, "VSIR": 9.027, "CD276": 11.042, "HHLA2": 1.573, "BUFFA_HYPOXIA_SCORE": -7, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -18, "event": 1}, {"CD274": 6.104, "PDCD1": 3.206, "TIGIT": 2.938, "LAG3": 7.627, "VSIR": 9.261, "CD276": 11.822, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -1, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -28, "event": 0}, {"CD274": 4.983, "PDCD1": 2.426, "TIGIT": 2.625, "LAG3": 3.974, "VSIR": 9.902, "CD276": 10.944, "HHLA2": 0.483, "BUFFA_HYPOXIA_SCORE": -19, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -42, "event": 0}, {"CD274": 5.778, "PDCD1": 3.045, "TIGIT": 2.744, "LAG3": 4.177, "VSIR": 9.76, "CD276": 10.665, "HHLA2": 1.353, "BUFFA_HYPOXIA_SCORE": -27, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -40, "event": 0}, {"CD274": 6.498, "PDCD1": 1.024, "TIGIT": 3.129, "LAG3": 2.36, "VSIR": 8.467, "CD276": 10.946, "HHLA2": 1.35, "BUFFA_HYPOXIA_SCORE": -11, "RAGNUM_HYPOXIA_SCORE": -22, "WINTER_HYPOXIA_SCORE": -38, "event": 0}, {"CD274": 5.625, "PDCD1": 0.51, "TIGIT": 1.431, "LAG3": 4.858, "VSIR": 8.382, "CD276": 10.954, "HHLA2": 4.133, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -30, "event": 0}, {"CD274": 4.552, "PDCD1": 3.419, "TIGIT": 3.197, "LAG3": 4.421, "VSIR": 9.397, "CD276": 10.449, "HHLA2": 1.829, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -38, "event": 0}, {"CD274": 6.303, "PDCD1": 0.489, "TIGIT": 1.145, "LAG3": 3.048, "VSIR": 6.913, "CD276": 10.135, "HHLA2": 0.0, "BUFFA_HYPOXIA_SCORE": -31, "RAGNUM_HYPOXIA_SCORE": -24, "WINTER_HYPOXIA_SCORE": -46, "event": 0}, {"CD274": 6.378, "PDCD1": 3.049, "TIGIT": 3.32, "LAG3": 7.094, "VSIR": 8.938, "CD276": 10.635, "HHLA2": 1.439, "BUFFA_HYPOXIA_SCORE": -17, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -30, "event": 0}, {"CD274": 6.473, "PDCD1": 0.53, "TIGIT": 2.442, "LAG3": 4.898, "VSIR": 9.179, "CD276": 11.344, "HHLA2": 2.758, "BUFFA_HYPOXIA_SCORE": -21, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -46, "event": 0}, {"CD274": 5.993, "PDCD1": 4.377, "TIGIT": 2.802, "LAG3": 5.842, "VSIR": 7.291, "CD276": 10.623, "HHLA2": 1.084, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -34, "event": 1}, {"CD274": 6.458, "PDCD1": 4.484, "TIGIT": 2.586, "LAG3": 4.542, "VSIR": 7.336, "CD276": 11.204, "HHLA2": 1.711, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -30, "event": 0}, {"CD274": 6.147, "PDCD1": 3.448, "TIGIT": 1.889, "LAG3": 7.639, "VSIR": 8.958, "CD276": 12.123, "HHLA2": 3.115, "BUFFA_HYPOXIA_SCORE": -31, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -42, "event": 0}, {"CD274": 7.286, "PDCD1": 2.722, "TIGIT": 4.096, "LAG3": 5.582, "VSIR": 9.272, "CD276": 11.047, "HHLA2": 0.765, "BUFFA_HYPOXIA_SCORE": -23, "RAGNUM_HYPOXIA_SCORE": -16, "WINTER_HYPOXIA_SCORE": -32, "event": 0}, {"CD274": 3.818, "PDCD1": 1.034, "TIGIT": 1.631, "LAG3": 4.924, "VSIR": 9.205, "CD276": 10.137, "HHLA2": 3.06, "BUFFA_HYPOXIA_SCORE": -13, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -16, "event": 0}, {"CD274": 6.451, "PDCD1": 5.616, "TIGIT": 2.831, "LAG3": 6.856, "VSIR": 8.007, "CD276": 10.815, "HHLA2": 0.906, "BUFFA_HYPOXIA_SCORE": -25, "RAGNUM_HYPOXIA_SCORE": -18, "WINTER_HYPOXIA_SCORE": -34, "event": 0}, {"CD274": 4.685, "PDCD1": 1.425, "TIGIT": 0.643, "LAG3": 2.844, "VSIR": 8.705, "CD276": 10.119, "HHLA2": 3.148, "BUFFA_HYPOXIA_SCORE": -7, "RAGNUM_HYPOXIA_SCORE": -20, "WINTER_HYPOXIA_SCORE": -24, "event": 0}, {"CD274": 4.234, "PDCD1": 5.726, "TIGIT": 3.668, "LAG3": 5.273, "VSIR": 10.391, "CD276": 12.543, "HHLA2": 0.594, "BUFFA_HYPOXIA_SCORE": -1, "RAGNUM_HYPOXIA_SCORE": -6, "WINTER_HYPOXIA_SCORE": -4, "event": 1}, {"CD274": 2.89, "PDCD1": 5.52, "TIGIT": 3.295, "LAG3": 7.403, "VSIR": 11.252, "CD276": 11.94, "HHLA2": 1.38, "BUFFA_HYPOXIA_SCORE": -1, "RAGNUM_HYPOXIA_SCORE": -12, "WINTER_HYPOXIA_SCORE": -8, "event": 1}]}</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById('report-data').textContent);
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function fmt(n, d) { d = d === undefined ? 3 : d; if (n === null || n === undefined || isNaN(n)) return '—'; return Number(n).toFixed(d); }
+  function fmtP(n) { if (n === null || n === undefined) return '—'; return n < 0.0001 ? '<0.0001' : Number(n).toFixed(4); }
+
+  var GENE_COLOR = {
+    CD274: 'var(--c-blue)', PDCD1: 'var(--c-orange)', TIGIT: 'var(--c-aqua)',
+    LAG3: 'var(--c-yellow)', VSIR: 'var(--c-magenta)', CD276: 'var(--c-green)',
+    HHLA2: 'var(--c-violet)', PC1_composite: 'var(--c-red)'
+  };
+  var GENE_LABEL = {
+    CD274: 'CD274 (PD-L1)', PDCD1: 'PDCD1 (PD-1)', TIGIT: 'TIGIT', LAG3: 'LAG3',
+    VSIR: 'VSIR (VISTA)', CD276: 'CD276 (B7-H3)', HHLA2: 'HHLA2', PC1_composite: 'PC1 composite'
+  };
+  var GENE_ORDER = ['CD274', 'PDCD1', 'TIGIT', 'LAG3', 'VSIR', 'CD276', 'HHLA2', 'PC1_composite'];
+
+  var tooltip = document.getElementById('tooltip');
+  function showTooltip(x, y, html) {
+    tooltip.innerHTML = html;
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = (y - 10) + 'px';
+    tooltip.style.opacity = 1;
+  }
+  function hideTooltip() { tooltip.style.opacity = 0; }
+
+  /* ============== FOREST PLOT ============== */
+  (function renderForest() {
+    var host = document.getElementById('forest-chart');
+    var W = 880, rowH = 34, padTop = 10, padBottom = 34, padLeft = 130, padRight = 40;
+    var rows = DATA.cox.slice().sort(function (a, b) { return a.p_value - b.p_value; });
+    var H = padTop + padBottom + rows.length * rowH;
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H, role: 'img', 'aria-label': 'Forest plot of Cox hazard ratios' }, host);
+
+    var domainMin = 0.35, domainMax = 3.0;
+    function xScale(hr) {
+      var lo = Math.log(domainMin), hi = Math.log(domainMax);
+      return padLeft + (Math.log(hr) - lo) / (hi - lo) * (W - padLeft - padRight);
+    }
+    var ticks = [0.5, 1, 2, 3];
+    ticks.forEach(function (t) {
+      if (t < domainMin || t > domainMax) return;
+      var x = xScale(t);
+      el('line', { x1: x, x2: x, y1: padTop, y2: H - padBottom, class: t === 1 ? 'axis-line' : 'grid-line', 'stroke-dasharray': t === 1 ? '3,3' : 'none' }, svg);
+      var lbl = el('text', { x: x, y: H - padBottom + 18, 'text-anchor': 'middle', class: 'tick-label' }, svg);
+      lbl.textContent = t + '×';
+    });
+
+    rows.forEach(function (r, i) {
+      var y = padTop + i * rowH + rowH / 2;
+      var risk = r.hazard_ratio > 1;
+      var confident = (r.hr_lower_95 > 1) || (r.hr_upper_95 < 1);
+      var color = risk ? 'var(--div-pos)' : 'var(--div-neg)';
+
+      var name = el('text', { x: padLeft - 14, y: y + 4, 'text-anchor': 'end', class: 'tick-label', style: 'font-weight:600; font-size:12.5px;' }, svg);
+      name.textContent = r.gene;
+
+      var x1 = Math.max(padLeft, Math.min(W - padRight, xScale(Math.max(r.hr_lower_95, domainMin))));
+      var x2 = Math.min(W - padRight, Math.max(padLeft, xScale(Math.min(r.hr_upper_95, domainMax))));
+      el('line', { x1: x1, x2: x2, y1: y, y2: y, stroke: color, 'stroke-width': 2, opacity: confident ? 0.9 : 0.45 }, svg);
+
+      var cx = xScale(Math.max(domainMin, Math.min(domainMax, r.hazard_ratio)));
+      var dot = el('circle', { cx: cx, cy: y, r: 5, fill: confident ? color : 'var(--surface)', stroke: color, 'stroke-width': 2 }, svg);
+      var hit = el('rect', { x: cx - 12, y: y - 12, width: 24, height: 24, fill: 'transparent' }, svg);
+      [dot, hit].forEach(function (node) {
+        node.style.cursor = 'default';
+        node.addEventListener('pointerenter', function (ev) {
+          var rect = host.getBoundingClientRect();
+          showTooltip(ev.clientX - rect.left + host.getBoundingClientRect().left, ev.clientY,
+            '<div class="tt-head">' + r.gene + '</div>' +
+            '<div class="tt-row"><span class="tt-label">HR</span><span class="tt-val">' + fmt(r.hazard_ratio) + '</span></div>' +
+            '<div class="tt-row"><span class="tt-label">95% CI</span><span class="tt-val">' + fmt(r.hr_lower_95) + '–' + fmt(r.hr_upper_95) + '</span></div>' +
+            '<div class="tt-row"><span class="tt-label">p</span><span class="tt-val">' + fmtP(r.p_value) + '</span></div>' +
+            '<div class="tt-row"><span class="tt-label">BH q</span><span class="tt-val">' + fmtP(r.bh_adjusted_p) + '</span></div>');
+        });
+        node.addEventListener('pointermove', function (ev) { showTooltip(ev.pageX, ev.pageY, tooltip.innerHTML); });
+        node.addEventListener('pointerleave', hideTooltip);
+      });
+    });
+    var xlabel = el('text', { x: (padLeft + W - padRight) / 2, y: H - 4, 'text-anchor': 'middle', class: 'tick-label' }, svg);
+    xlabel.textContent = 'Hazard ratio (log scale)';
+  })();
+
+  /* ============== KM VIEWER ============== */
+  var kmState = { gene: 'CD274' };
+  function renderKmTabs() {
+    var bar = document.getElementById('km-tabs');
+    bar.innerHTML = '';
+    GENE_ORDER.forEach(function (g) {
+      var btn = document.createElement('button');
+      btn.className = 'tab';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', g === kmState.gene ? 'true' : 'false');
+      var dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = GENE_COLOR[g];
+      btn.appendChild(dot);
+      btn.appendChild(document.createTextNode(g === 'PC1_composite' ? 'Composite (PC1)' : g));
+      btn.addEventListener('click', function () { kmState.gene = g; renderKmTabs(); renderKm(); });
+      bar.appendChild(btn);
+    });
+  }
+  function renderKm() {
+    var host = document.getElementById('km-chart');
+    host.innerHTML = '';
+    var g = kmState.gene;
+    var d = DATA.km[g];
+    var W = 880, H = 340, padTop = 16, padBottom = 40, padLeft = 46, padRight = 20;
+    var maxTime = Math.max.apply(null, d.high.points.concat(d.low.points).map(function (p) { return p[0]; }));
+    function xS(t) { return padLeft + t / maxTime * (W - padLeft - padRight); }
+    function yS(s) { return padTop + (1 - s) * (H - padTop - padBottom); }
+
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H, role: 'img', 'aria-label': 'Kaplan-Meier curve for ' + g }, host);
+
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (s) {
+      var y = yS(s);
+      el('line', { x1: padLeft, x2: W - padRight, y1: y, y2: y, class: 'grid-line' }, svg);
+      var t = el('text', { x: padLeft - 8, y: y + 4, 'text-anchor': 'end', class: 'tick-label' }, svg);
+      t.textContent = Math.round(s * 100) + '%';
+    });
+    var xticks = 6;
+    for (var i = 0; i <= xticks; i++) {
+      var tv = Math.round(maxTime * i / xticks);
+      var x = xS(tv);
+      var t2 = el('text', { x: x, y: H - padBottom + 18, 'text-anchor': 'middle', class: 'tick-label' }, svg);
+      t2.textContent = tv;
+    }
+    el('line', { x1: padLeft, x2: padLeft, y1: padTop, y2: H - padBottom, class: 'axis-line' }, svg);
+    el('line', { x1: padLeft, x2: W - padRight, y1: H - padBottom, y2: H - padBottom, class: 'axis-line' }, svg);
+    var xl = el('text', { x: (padLeft + W - padRight) / 2, y: H - 6, 'text-anchor': 'middle', class: 'tick-label' }, svg);
+    xl.textContent = 'Months since diagnosis';
+
+    function drawStep(points, color, dashed) {
+      var d0 = 'M ' + xS(points[0][0]) + ' ' + yS(points[0][1]);
+      for (var i = 1; i < points.length; i++) {
+        var prev = points[i - 1], cur = points[i];
+        d0 += ' L ' + xS(cur[0]) + ' ' + yS(prev[1]);
+        d0 += ' L ' + xS(cur[0]) + ' ' + yS(cur[1]);
+      }
+      var last = points[points.length - 1];
+      d0 += ' L ' + xS(maxTime) + ' ' + yS(last[1]);
+      el('path', { d: d0, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-dasharray': dashed ? '5,4' : 'none', 'stroke-linejoin': 'round' }, svg);
+    }
+    function valueAt(points, t) {
+      var v = 1;
+      for (var i = 0; i < points.length; i++) { if (points[i][0] <= t) v = points[i][1]; else break; }
+      return v;
+    }
+    function drawCensors(points, censors, color) {
+      censors.forEach(function (t) {
+        var s = valueAt(points, t);
+        el('line', { x1: xS(t), x2: xS(t), y1: yS(s) - 5, y2: yS(s) + 5, stroke: color, 'stroke-width': 1.5 }, svg);
+      });
+    }
+
+    drawStep(d.high.points, 'var(--brand)', false);
+    drawStep(d.low.points, 'var(--ink-3)', true);
+    drawCensors(d.high.points, d.high.censors, 'var(--brand)');
+    drawCensors(d.low.points, d.low.censors, 'var(--ink-3)');
+
+    /* crosshair */
+    var hair = el('line', { x1: 0, x2: 0, y1: padTop, y2: H - padBottom, stroke: 'var(--ink-3)', 'stroke-width': 1, opacity: 0 }, svg);
+    var hit = el('rect', { x: padLeft, y: padTop, width: W - padLeft - padRight, height: H - padTop - padBottom, fill: 'transparent' }, svg);
+    hit.addEventListener('pointermove', function (ev) {
+      var rect = svg.getBoundingClientRect();
+      var px = (ev.clientX - rect.left) / rect.width * W;
+      var t = Math.max(0, Math.min(maxTime, (px - padLeft) / (W - padLeft - padRight) * maxTime));
+      hair.setAttribute('x1', xS(t)); hair.setAttribute('x2', xS(t)); hair.setAttribute('opacity', 1);
+      var sh = valueAt(d.high.points, t), sl = valueAt(d.low.points, t);
+      showTooltip(ev.pageX, ev.pageY,
+        '<div class="tt-head">' + Math.round(t) + ' months</div>' +
+        '<div class="tt-row"><span class="tt-label">High ' + g + '</span><span class="tt-val">' + Math.round(sh * 100) + '%</span></div>' +
+        '<div class="tt-row"><span class="tt-label">Low ' + g + '</span><span class="tt-val">' + Math.round(sl * 100) + '%</span></div>');
+    });
+    hit.addEventListener('pointerleave', function () { hair.setAttribute('opacity', 0); hideTooltip(); });
+
+    var lr = DATA.logrank.filter(function (r) { return r.gene === g; })[0];
+    var legend = document.getElementById('km-legend');
+    legend.innerHTML = '';
+    var kHigh = document.createElement('span'); kHigh.className = 'key';
+    kHigh.innerHTML = '<span class="swatch" style="background:var(--brand)"></span>High ' + (d.high.n) + ' pts, ' + d.high.events + ' events';
+    var kLow = document.createElement('span'); kLow.className = 'key';
+    kLow.innerHTML = '<span class="swatch dashed" style="color:var(--ink-3)"></span>Low ' + (d.low.n) + ' pts, ' + d.low.events + ' events';
+    legend.appendChild(kHigh); legend.appendChild(kLow);
+    if (lr) {
+      var stat = document.createElement('span');
+      stat.className = 'badge ' + (lr.bh_adjusted_p < 0.05 ? '' : (lr.p_value < 0.05 ? 'warn' : 'muted'));
+      stat.textContent = 'log-rank p=' + fmtP(lr.p_value) + ' · BH q=' + fmtP(lr.bh_adjusted_p);
+      legend.appendChild(stat);
+    } else if (g === 'PC1_composite') {
+      var comp = DATA.composite.filter(function (r) { return r.composite === 'PC1_composite'; })[0];
+      var stat2 = document.createElement('span'); stat2.className = 'badge muted';
+      stat2.textContent = 'log-rank p=' + fmtP(comp.logrank_p_value);
+      legend.appendChild(stat2);
+    }
+  }
+  renderKmTabs();
+  renderKm();
+
+  /* ============== RESULTS TABLE ============== */
+  (function renderTable() {
+    var lr = DATA.logrank, cox = DATA.cox;
+    var rows = lr.map(function (r) {
+      var c = cox.filter(function (x) { return x.gene === r.gene; })[0] || {};
+      return {
+        gene: r.gene, logrank_p: r.p_value, bh_adjusted_p_lr: r.bh_adjusted_p,
+        cox_hr: c.hazard_ratio, cox_lo: c.hr_lower_95, cox_hi: c.hr_upper_95,
+        cox_p: c.p_value, bh_adjusted_p_cox: c.bh_adjusted_p
+      };
+    });
+    var sortKey = 'logrank_p', asc = true;
+    var thead = document.querySelector('#results-table thead');
+    var tbody = document.querySelector('#results-table tbody');
+
+    function render() {
+      rows.sort(function (a, b) {
+        var av = a[sortKey], bv = b[sortKey];
+        if (sortKey === 'gene') return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+        return asc ? av - bv : bv - av;
+      });
+      tbody.innerHTML = '';
+      rows.forEach(function (r) {
+        var tr = document.createElement('tr');
+        var geneTd = document.createElement('td');
+        var wrap = document.createElement('span'); wrap.className = 'gene-cell';
+        var dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = GENE_COLOR[r.gene];
+        var txt = document.createElement('span'); txt.textContent = r.gene;
+        wrap.appendChild(dot); wrap.appendChild(txt); geneTd.appendChild(wrap);
+        tr.appendChild(geneTd);
+        [
+          fmtP(r.logrank_p), fmtP(r.bh_adjusted_p_lr),
+          fmt(r.cox_hr) + ' (' + fmt(r.cox_lo) + '–' + fmt(r.cox_hi) + ')',
+          fmtP(r.cox_p), fmtP(r.bh_adjusted_p_cox)
+        ].forEach(function (v) {
+          var td = document.createElement('td'); td.className = 'tabular'; td.textContent = v; tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      thead.querySelectorAll('th').forEach(function (th) {
+        th.classList.toggle('sorted', th.dataset.key === sortKey);
+        th.classList.toggle('asc', th.dataset.key === sortKey && asc);
+      });
+    }
+    thead.querySelectorAll('th').forEach(function (th) {
+      th.addEventListener('click', function () {
+        if (sortKey === th.dataset.key) asc = !asc; else { sortKey = th.dataset.key; asc = true; }
+        render();
+      });
+    });
+    render();
+  })();
+
+  /* ============== HYPOXIA HEATMAP ============== */
+  (function renderHeatmap() {
+    var host = document.getElementById('heatmap-chart');
+    var genes = ['CD274', 'PDCD1', 'TIGIT', 'LAG3', 'VSIR', 'CD276', 'HHLA2'];
+    var scores = ['BUFFA_HYPOXIA_SCORE', 'RAGNUM_HYPOXIA_SCORE', 'WINTER_HYPOXIA_SCORE'];
+    var scoreLabel = { BUFFA_HYPOXIA_SCORE: 'Buffa', RAGNUM_HYPOXIA_SCORE: 'Ragnum', WINTER_HYPOXIA_SCORE: 'Winter' };
+    var lookup = {};
+    DATA.hypoxia_correlation.forEach(function (r) { lookup[r.gene + '|' + r.hypoxia_score] = r; });
+
+    var cell = 76, rowLabelW = 100, colHeadH = 26, padTop = 10;
+    var W = rowLabelW + scores.length * cell + 10;
+    var H = padTop + colHeadH + genes.length * cell;
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H, role: 'img', 'aria-label': 'Heatmap of gene expression vs hypoxia score correlation' }, host);
+
+    scores.forEach(function (s, ci) {
+      var x = rowLabelW + ci * cell + cell / 2;
+      var t = el('text', { x: x, y: padTop + 16, 'text-anchor': 'middle', class: 'tick-label', style: 'font-weight:600;' }, svg);
+      t.textContent = scoreLabel[s];
+    });
+    genes.forEach(function (g, ri) {
+      var y = padTop + colHeadH + ri * cell;
+      el('circle', { cx: 10, cy: y + cell / 2, r: 4, fill: GENE_COLOR[g] }, svg);
+      var name = el('text', { x: rowLabelW - 10, y: y + cell / 2 + 4, 'text-anchor': 'end', class: 'tick-label', style: 'font-weight:600;' }, svg);
+      name.textContent = g;
+
+      scores.forEach(function (s, ci) {
+        var x = rowLabelW + ci * cell;
+        var r = lookup[g + '|' + s];
+        var rho = r ? r.spearman_rho : 0;
+        var t = Math.max(-1, Math.min(1, rho));
+        var color = t >= 0
+          ? 'color-mix(in srgb, var(--div-pos) ' + Math.round(Math.abs(t) * 85) + '%, var(--surface))'
+          : 'color-mix(in srgb, var(--div-neg) ' + Math.round(Math.abs(t) * 85) + '%, var(--surface))';
+        var rect = el('rect', {
+          x: x + 2, y: y + 2, width: cell - 4, height: cell - 4, rx: 6, fill: color,
+          stroke: (r && r.significant_after_correction) ? 'var(--ink)' : 'var(--border)',
+          'stroke-width': (r && r.significant_after_correction) ? 1.5 : 1
+        }, svg);
+        var label = el('text', { x: x + cell / 2, y: y + cell / 2 + 4, 'text-anchor': 'middle', style: 'font-size:12px; font-weight:600;', fill: Math.abs(t) > 0.45 ? '#fff' : 'var(--ink)' }, svg);
+        label.textContent = fmt(rho, 2);
+        rect.style.cursor = 'default';
+        rect.addEventListener('pointerenter', function (ev) {
+          showTooltip(ev.pageX, ev.pageY,
+            '<div class="tt-head">' + g + ' × ' + scoreLabel[s] + '</div>' +
+            '<div class="tt-row"><span class="tt-label">ρ</span><span class="tt-val">' + fmt(rho, 3) + '</span></div>' +
+            '<div class="tt-row"><span class="tt-label">p</span><span class="tt-val">' + fmtP(r ? r.p_value : null) + '</span></div>' +
+            '<div class="tt-row"><span class="tt-label">BH q</span><span class="tt-val">' + fmtP(r ? r.bh_adjusted_p : null) + '</span></div>');
+        });
+        rect.addEventListener('pointermove', function (ev) { showTooltip(ev.pageX, ev.pageY, tooltip.innerHTML); });
+        rect.addEventListener('pointerleave', hideTooltip);
+      });
+    });
+  })();
+
+  /* ============== ADJUSTED COX MINI-CHART ============== */
+  (function renderAdjust() {
+    var host = document.getElementById('adjust-chart');
+    var genes = ['CD276', 'PDCD1', 'CD274'];
+    var unadj = { CD276: 1.648, PDCD1: 1.472, CD274: 0.658 };
+    var adjLookup = {};
+    DATA.hypoxia_adjusted_cox.forEach(function (r) { adjLookup[r.gene] = r; });
+
+    var W = 400, rowH = 56, padTop = 6, padLeft = 90, padRight = 20;
+    var H = padTop + genes.length * rowH + 26;
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H }, host);
+    var domainMin = 0.4, domainMax = 2.2;
+    function xS(hr) { var lo = Math.log(domainMin), hi = Math.log(domainMax); return padLeft + (Math.log(hr) - lo) / (hi - lo) * (W - padLeft - padRight); }
+    el('line', { x1: xS(1), x2: xS(1), y1: padTop, y2: H - 24, class: 'axis-line', 'stroke-dasharray': '3,3' }, svg);
+
+    genes.forEach(function (g, i) {
+      var yBase = padTop + i * rowH;
+      var name = el('text', { x: padLeft - 12, y: yBase + rowH / 2 + 4, 'text-anchor': 'end', style: 'font-weight:600; font-size:12.5px;', class: 'tick-label' }, svg);
+      name.textContent = g;
+      var adj = adjLookup[g];
+      [{ y: yBase + 16, hr: unadj[g], label: 'unadjusted', op: 0.45 },
+       { y: yBase + 38, hr: adj.adjusted_hazard_ratio, label: 'hypoxia-adjusted', op: 0.95 }].forEach(function (row) {
+        var color = row.hr > 1 ? 'var(--div-pos)' : 'var(--div-neg)';
+        el('circle', { cx: xS(row.hr), cy: row.y, r: 5, fill: color, opacity: row.op }, svg);
+        var lbl = el('text', { x: xS(row.hr), y: row.y - 9, 'text-anchor': 'middle', style: 'font-size:10.5px;', class: 'tick-label' }, svg);
+        lbl.textContent = row.label + ' ' + fmt(row.hr, 2);
+      });
+    });
+    var xl = el('text', { x: (padLeft + W - padRight) / 2, y: H - 6, 'text-anchor': 'middle', class: 'tick-label' }, svg);
+    xl.textContent = 'Hazard ratio';
+  })();
+
+  /* theme-less: relies on prefers-color-scheme only; no toggle UI needed for this report */
+})();
+</script>
+</body>
+</html>

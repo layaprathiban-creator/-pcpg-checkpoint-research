@@ -1,0 +1,8 @@
+gene,hazard_ratio,hr_lower_95,hr_upper_95,p_value,rank,bh_adjusted_p,significant_after_correction
+CD276,1.648,1.099,2.471,0.0156,1,0.1092,False
+PDCD1,1.472,0.955,2.269,0.0798,2,0.179,False
+CD274,0.658,0.407,1.064,0.0876,3,0.179,False
+HHLA2,0.656,0.396,1.088,0.1023,4,0.179,False
+TIGIT,1.183,0.757,1.849,0.4598,5,0.6437,False
+LAG3,1.113,0.716,1.73,0.6341,6,0.7398,False
+VSIR,0.959,0.592,1.554,0.8654,7,0.8654,False

@@ -1,0 +1,4 @@
+gene,adjusted_hazard_ratio,adjusted_hr_lower_95,adjusted_hr_upper_95,adjusted_p_value
+CD276,1.613,1.043,2.494,0.0315
+PDCD1,1.427,0.918,2.218,0.1146
+CD274,0.689,0.412,1.152,0.1553

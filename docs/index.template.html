@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Immune Checkpoint Genes in Pheochromocytoma/Paraganglioma — an independent screen</title>
+<meta name="description" content="A systematic screen of seven immune checkpoint genes against progression-free survival in TCGA-PCPG, with a follow-up hypoxia analysis. Open data and code." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧬</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    color-scheme: light;
+    --plane:      #f9f9f7;
+    --surface:    #fcfcfb;
+    --ink:        #0b0b0b;
+    --ink-2:      #52514e;
+    --ink-3:      #898781;
+    --grid:       #e1e0d9;
+    --axis:       #c3c2b7;
+    --border:     rgba(11,11,11,0.10);
+    --brand:      #0d5c56;
+    --brand-ink:  #ffffff;
+    --warn:       #a5680c;
+    --warn-bg:    #fdf1da;
+    --c-blue:     #2a78d6;
+    --c-orange:   #eb6834;
+    --c-aqua:     #1baf7a;
+    --c-yellow:   #b6810a;
+    --c-magenta:  #d15c8b;
+    --c-green:    #1a7a1a;
+    --c-violet:   #4a3aa7;
+    --c-red:      #e34948;
+    --div-pos:    #e34948;
+    --div-neg:    #2a78d6;
+    --div-mid:    #f0efec;
+    --shadow:     0 1px 2px rgba(11,11,11,0.06), 0 8px 24px -12px rgba(11,11,11,0.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --plane:      #0d0d0d;
+      --surface:    #1a1a19;
+      --ink:        #ffffff;
+      --ink-2:      #c3c2b7;
+      --ink-3:      #8f8d86;
+      --grid:       #2c2c2a;
+      --axis:       #383835;
+      --border:     rgba(255,255,255,0.12);
+      --brand:      #4fc4b8;
+      --brand-ink:  #05201d;
+      --warn:       #e8b74f;
+      --warn-bg:    #2c2411;
+      --c-blue:     #3987e5;
+      --c-orange:   #d95926;
+      --c-aqua:     #199e70;
+      --c-yellow:   #c98500;
+      --c-magenta:  #d55181;
+      --c-green:    #2fa02f;
+      --c-violet:   #9085e9;
+      --c-red:      #e66767;
+      --div-pos:    #e66767;
+      --div-neg:    #3987e5;
+      --div-mid:    #383835;
+      --shadow:     0 1px 2px rgba(0,0,0,0.4), 0 8px 24px -12px rgba(0,0,0,0.6);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --plane:      #0d0d0d;
+    --surface:    #1a1a19;
+    --ink:        #ffffff;
+    --ink-2:      #c3c2b7;
+    --ink-3:      #8f8d86;
+    --grid:       #2c2c2a;
+    --axis:       #383835;
+    --border:     rgba(255,255,255,0.12);
+    --brand:      #4fc4b8;
+    --brand-ink:  #05201d;
+    --warn:       #e8b74f;
+    --warn-bg:    #2c2411;
+    --c-blue:     #3987e5;
+    --c-orange:   #d95926;
+    --c-aqua:     #199e70;
+    --c-yellow:   #c98500;
+    --c-magenta:  #d55181;
+    --c-green:    #2fa02f;
+    --c-violet:   #9085e9;
+    --c-red:      #e66767;
+    --div-pos:    #e66767;
+    --div-neg:    #3987e5;
+    --div-mid:    #383835;
+    --shadow:     0 1px 2px rgba(0,0,0,0.4), 0 8px 24px -12px rgba(0,0,0,0.6);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--plane);
+    color: var(--ink);
+    font-family: 'Public Sans', system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--brand); color: var(--brand-ink); }
+  a { color: var(--brand); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  h1, h2, h3 { font-family: 'Newsreader', Georgia, serif; font-weight: 500; text-wrap: balance; margin: 0; }
+  code, .mono, .num { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+  .prose { max-width: 700px; }
+  .prose p { color: var(--ink-2); }
+  .prose p + p { margin-top: 1em; }
+
+  /* --- nav --- */
+  nav.top {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--plane) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  nav.top .wrap { display: flex; align-items: center; gap: 20px; height: 52px; max-width: 1040px; }
+  nav.top .brand-mark { font-family: 'Newsreader', serif; font-weight: 600; font-size: 17px; white-space: nowrap; color: var(--ink); text-decoration: none; }
+  nav.top .brand-mark em { color: var(--brand); font-style: normal; }
+  nav.top .links { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; font-size: 13.5px; }
+  nav.top .links::-webkit-scrollbar { display: none; }
+  nav.top .links a { color: var(--ink-2); text-decoration: none; white-space: nowrap; padding: 4px 0; }
+  nav.top .links a:hover { color: var(--ink); }
+
+  main { max-width: 1040px; margin: 0 auto; }
+
+  /* --- hero --- */
+  .hero { padding: 56px 24px 40px; }
+  .eyebrow {
+    font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--brand); font-weight: 600; margin-bottom: 14px; display: block;
+  }
+  .hero h1 { font-size: clamp(28px, 4.4vw, 42px); line-height: 1.15; max-width: 820px; }
+  .hero .thesis { max-width: 700px; font-size: 18px; color: var(--ink-2); margin-top: 18px; }
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 32px; max-width: 720px; }
+  .stat { background: var(--surface); padding: 16px 18px; }
+  .stat .v { font-family: 'Newsreader', serif; font-size: 26px; font-weight: 500; }
+  .stat .l { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .byline { margin-top: 28px; font-size: 13.5px; color: var(--ink-3); }
+
+  section { padding: 48px 24px; border-top: 1px solid var(--border); }
+  section > .wrap, section.full { max-width: 1040px; }
+  .section-head { max-width: 700px; margin-bottom: 28px; }
+  .section-kicker { font-size: 12.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; margin-bottom: 8px; display: block; }
+  .section-head h2 { font-size: clamp(22px, 3vw, 28px); }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+  .chart-card { padding: 20px 20px 12px; margin-top: 20px; }
+  .chart-card .chart-title { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .chart-card .chart-sub { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+
+  /* --- badges --- */
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+  .badge.muted { background: color-mix(in srgb, var(--ink-3) 14%, transparent); color: var(--ink-2); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+
+  /* --- pipeline steps --- */
+  .steps { list-style: none; margin: 20px 0 0; padding: 0; counter-reset: step; display: grid; gap: 10px; }
+  .steps li { counter-increment: step; display: flex; gap: 14px; align-items: baseline; font-size: 14.5px; color: var(--ink-2); }
+  .steps li::before { content: counter(step); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--brand); border: 1px solid var(--border); border-radius: 50%; width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
+
+  /* --- tabs --- */
+  .tabbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .tab {
+    font-family: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2);
+    background: transparent; border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px 6px 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--plane); border-color: var(--ink); }
+  .tab[aria-selected="true"] .chip-p { opacity: 0.75; }
+  .tab:hover:not([aria-selected="true"]) { border-color: var(--ink-3); color: var(--ink); }
+
+  svg text { font-family: 'Public Sans', sans-serif; fill: var(--ink-2); }
+  .axis-line { stroke: var(--axis); stroke-width: 1; }
+  .grid-line { stroke: var(--grid); stroke-width: 1; }
+  .tick-label { font-size: 11px; fill: var(--ink-3); }
+
+  .legend-row { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); margin-top: 10px; }
+  .legend-row .key { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-row .key .swatch { width: 14px; height: 2px; border-radius: 2px; }
+  .legend-row .key .swatch.dashed { background-image: linear-gradient(to right, currentColor 50%, transparent 50%); background-size: 6px 2px; height: 2px; }
+
+  .tooltip {
+    position: absolute; pointer-events: none; z-index: 20;
+    background: var(--ink); color: var(--plane); font-size: 12.5px; line-height: 1.5;
+    border-radius: 8px; padding: 8px 10px; box-shadow: var(--shadow); opacity: 0; transform: translate(-50%, -100%);
+    transition: opacity 80ms ease; white-space: nowrap;
+  }
+  :root[data-theme="dark"] .tooltip, @media (prefers-color-scheme: dark) { }
+  .tooltip .tt-row { display: flex; gap: 10px; justify-content: space-between; }
+  .tooltip .tt-val { font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
+  .tooltip .tt-label { color: color-mix(in srgb, var(--plane) 65%, transparent); }
+  .tooltip .tt-head { font-weight: 600; margin-bottom: 4px; }
+
+  /* --- table --- */
+  .table-scroll { overflow-x: auto; margin-top: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  table.results { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 680px; }
+  table.results th, table.results td { padding: 10px 14px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.results th:first-child, table.results td:first-child { text-align: left; }
+  table.results thead th { color: var(--ink-3); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; cursor: pointer; user-select: none; }
+  table.results thead th:hover { color: var(--ink); }
+  table.results thead th.sorted::after { content: " ↓"; }
+  table.results thead th.sorted.asc::after { content: " ↑"; }
+  table.results tbody tr:last-child td { border-bottom: none; }
+  table.results tbody tr:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  table.results .gene-cell { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  table.results .gene-cell .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+  /* --- heatmap --- */
+  .heat-wrap { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; margin-top: 20px; }
+  .heat-scale { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-3); margin-top: 12px; }
+  .heat-scale .bar { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--div-neg), var(--div-mid), var(--div-pos)); }
+
+  footer { padding: 44px 24px 64px; border-top: 1px solid var(--border); }
+  footer .wrap { max-width: 1040px; }
+  footer h3 { font-size: 15px; margin-bottom: 10px; }
+  footer .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; }
+  footer p, footer li { color: var(--ink-3); font-size: 13px; line-height: 1.7; }
+  footer ul { list-style: none; padding: 0; margin: 0; }
+  footer .cite { font-size: 12.5px; color: var(--ink-3); }
+  footer .bottom { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--ink-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+  .pull { border-left: 3px solid var(--brand); padding-left: 18px; margin: 24px 0; font-family: 'Newsreader', serif; font-size: 19px; font-style: italic; color: var(--ink); max-width: 640px; }
+
+  @media (max-width: 640px) {
+    .hero { padding: 40px 20px 32px; }
+    section { padding: 36px 20px; }
+    table.results { font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <a class="brand-mark" href="#top"><em>PCPG</em> Checkpoint Screen</a>
+    <div class="links">
+      <a href="#background">Background</a>
+      <a href="#methods">Methods</a>
+      <a href="#results">Results</a>
+      <a href="#hypoxia">Hypoxia</a>
+      <a href="#limitations">Limitations</a>
+      <a href="#data-code">Data &amp; code</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap" style="padding:0; max-width:1040px;">
+      <span class="eyebrow">Independent research · cancer genomics</span>
+      <h1>Do immune checkpoint genes track progression-free survival in pheochromocytoma and paraganglioma?</h1>
+      <p class="thesis">A systematic screen of seven checkpoint genes in TCGA-PCPG found <strong>no gene surviving correction for multiple testing</strong> — an honest null result. A follow-up analysis found something more durable: checkpoint gene expression is <strong>robustly structured by tumor hypoxia state</strong>, independent of the survival question.</p>
+      <div class="stat-row">
+        <div class="stat"><div class="v tabular">178</div><div class="l">patients (TCGA-PCPG)</div></div>
+        <div class="stat"><div class="v tabular">20</div><div class="l">progression events</div></div>
+        <div class="stat"><div class="v tabular">7</div><div class="l">checkpoint genes screened</div></div>
+        <div class="stat"><div class="v tabular">0</div><div class="l">survive BH correction</div></div>
+      </div>
+      <p class="byline">Part of an independent research portfolio · data pulled from cBioPortal, 2026-07-23 · code and raw data openly available below</p>
+    </div>
+  </div>
+
+  <section id="background">
+    <div class="wrap section-and-prose">
+      <div class="section-head">
+        <span class="section-kicker">01 · Background</span>
+        <h2>Why PCPG, and why these seven genes</h2>
+      </div>
+      <div class="prose">
+        <p>Immune checkpoint therapy works by releasing brakes the tumor puts on the immune system — <strong>PD-L1</strong> is the best known of those brakes, and it's the only one that's been studied in any depth in pheochromocytoma and paraganglioma (PCPG), a rare adrenal/neuroendocrine cancer. A 2024 <em>Endocrine Reviews</em> synthesis of the field states plainly that "most studies have focused exclusively on PD-L1/PD-L2" — the other checkpoint molecules are largely untested here, even though they're established therapeutic targets in other cancers.</p>
+        <p>This project screened six additional checkpoint genes alongside PD-L1 (<code>CD274</code>) for an association with progression-free survival: <code>PDCD1</code> (PD-1), <code>TIGIT</code>, <code>LAG3</code>, <code>VSIR</code> (VISTA), <code>CD276</code> (B7-H3), and <code>HHLA2</code>. PCPG itself is a deliberately-chosen setting: it's a clean, well-curated TCGA cohort, and its checkpoint literature is thin enough that even a negative, well-powered result is worth publishing.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="methods">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-kicker">02 · Methods</span>
+        <h2>Cohort, pipeline, and why PFS instead of overall survival</h2>
+      </div>
+      <div class="prose">
+        <p>Data: TCGA-PCPG, PanCancer Atlas (<code>pcpg_tcga_pan_can_atlas_2018</code>), pulled live via the public cBioPortal REST API. 178 patients, zero excluded — no missing data in any field used. Outcome: <strong>progression-free survival (PFS)</strong>, not overall survival — OS had only 5 deaths across 178 patients, too few to analyze; PFS has 20 events, which is still modest but workable.</p>
+      </div>
+      <ol class="steps">
+        <li>Pull mRNA expression (RNA-seq V2, RSEM batch-normalized) for the 7 genes and merge with clinical data (PFS status/months, hypoxia scores, age, sex)</li>
+        <li>Median-split each gene into High/Low expression groups; fit Kaplan–Meier curves; log-rank test per gene</li>
+        <li>Benjamini–Hochberg correction across the 7 genes (FDR = 0.05)</li>
+        <li>Sensitivity check: univariate Cox regression on continuous, log2-transformed, standardized expression — one gene per model (20 events limits how many predictors any model can support)</li>
+        <li>Independent verification pass: gene IDs cross-checked against NCBI Gene, sample counts recomputed from scratch, group-labeling sanity checks, a second lifelines function cross-validating the top result</li>
+        <li>Follow-up: a PCA-derived composite checkpoint score, and correlation of each gene against three published hypoxia signature scores (BUFFA, RAGNUM, WINTER)</li>
+      </ol>
+      <p class="chart-sub" style="margin-top:16px;">Software: Python 3.14.6 · pandas 2.3.3 · lifelines 0.30.3 · matplotlib 3.11.1. Full scripts linked in Data &amp; code below.</p>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-kicker">03 · Results — the screen</span>
+        <h2>No gene survives correction — CD276 comes closest</h2>
+      </div>
+      <div class="prose">
+        <p>Raw log-rank p-values ranged from 0.045 (PDCD1) to 0.89 (HHLA2). After Benjamini–Hochberg correction for testing 7 genes, the best adjusted q-value was 0.19 — well above the 0.05 bar. A continuous-expression Cox regression, run as a sensitivity check, told a consistent story: <strong>CD276 (B7-H3)</strong> is the most stable candidate across both methods (its 95% CI excludes 1.0), while PDCD1's raw significance didn't hold up once expression was treated continuously.</p>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-title">Cox hazard ratios, continuous expression (95% CI)</div>
+        <div class="chart-sub">Log scale · dotted line = no effect (HR = 1) · filled dot = CI excludes 1</div>
+        <div id="forest-chart"></div>
+        <div class="legend-row">
+          <span class="key"><span class="swatch" style="background:var(--div-pos)"></span>Higher expression → more progression risk (HR&nbsp;&gt;&nbsp;1)</span>
+          <span class="key"><span class="swatch" style="background:var(--div-neg)"></span>Higher expression → less progression risk (HR&nbsp;&lt;&nbsp;1)</span>
+        </div>
+      </div>
+
+      <div class="card chart-card" style="margin-top:24px;">
+        <div class="chart-title">Kaplan–Meier curves by expression group</div>
+        <div class="chart-sub">Median split · select a gene</div>
+        <div class="tabbar" id="km-tabs" role="tablist"></div>
+        <div id="km-chart"></div>
+        <div class="legend-row" id="km-legend"></div>
+      </div>
+
+      <p class="prose" style="margin-top:24px; color:var(--ink-2); max-width:700px;">The PC1 composite score in the tab list above combines all 7 genes via PCA (unsupervised — built without looking at survival, so there's no risk of tuning it to the outcome). It explained only 34% of the genes' shared variance and showed no survival association either (log-rank p=0.44) — the 7 genes don't move together as a strong shared program, so combining them doesn't recover a hidden signal.</p>
+
+      <div class="table-scroll">
+        <table class="results" id="results-table">
+          <thead>
+            <tr>
+              <th data-key="gene">Gene</th>
+              <th data-key="logrank_p">Log-rank p</th>
+              <th data-key="bh_adjusted_p_lr">BH q</th>
+              <th data-key="cox_hr">Cox HR (95% CI)</th>
+              <th data-key="cox_p">Cox p</th>
+              <th data-key="bh_adjusted_p_cox">Cox BH q</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="hypoxia">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-kicker">04 · Results — the hypoxia follow-up</span>
+        <h2>Checkpoint expression tracks tumor hypoxia state</h2>
+      </div>
+      <div class="prose">
+        <p>PCPG is defined by molecular subtypes, one of which — "pseudohypoxic" — has independently been linked to PD-L1/PD-L2 upregulation in prior work. We tested this directly using three published hypoxia signature scores already in the TCGA clinical data. Because this uses the full 178-patient cohort rather than being limited to 20 survival events, it's much better powered than the survival screen above — and <strong>12 of 21 gene-by-hypoxia-score correlations survive correction.</strong></p>
+        <p><strong>CD274 (PD-L1) runs against the grain of the other genes</strong>: it's <em>higher</em> in less-hypoxic tumors, while CD276, PDCD1, and VSIR are all <em>higher</em> in more-hypoxic tumors. And when CD276's survival association is re-tested adjusting for hypoxia score, it barely moves (HR 1.65 → 1.61) — its link to progression risk isn't just a hypoxia proxy.</p>
+      </div>
+
+      <div class="heat-wrap">
+        <div class="card chart-card" style="flex:1; min-width:320px;">
+          <div class="chart-title">Gene expression vs. hypoxia score (Spearman ρ)</div>
+          <div class="chart-sub">N = 178 · BH-corrected across all 21 pairs · bordered cell = significant (q &lt; 0.05)</div>
+          <div id="heatmap-chart"></div>
+          <div class="heat-scale"><span>− (anti-correlated)</span><span class="bar"></span><span>+ (pro-correlated)</span></div>
+        </div>
+        <div class="card chart-card" style="flex:1; min-width:280px;">
+          <div class="chart-title">CD276 progression-risk, adjusted for hypoxia</div>
+          <div class="chart-sub">Cox hazard ratio, before vs. after adding BUFFA hypoxia score as a covariate</div>
+          <div id="adjust-chart"></div>
+          <p class="chart-sub" style="margin-top:14px; line-height:1.6;">PDCD1 and CD274 both weaken once hypoxia is accounted for — consistent with hypoxia partially explaining their raw associations. Exploratory: two predictors on 20 events is at the edge of the usual events-per-predictor guideline.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="limitations">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-kicker">05 · Limitations</span>
+        <h2>Why this should be read as a hypothesis, not a conclusion</h2>
+      </div>
+      <div class="prose">
+        <p>The most important caveat isn't about method choice — it's about the data itself. <strong>Liu et al. 2018</strong> (<em>Cell</em>, the official TCGA Pan-Cancer Clinical Data Resource) explicitly flags <strong>all four</strong> TCGA-PCPG survival endpoints — OS, DSS, DFI, and PFI — as <strong>not recommended for use</strong>, citing short follow-up and small event counts (179 cases, only 21 PFI events in their table — matching this cohort almost exactly). TCGA's own curators consider this cohort's follow-up too immature for confident survival conclusions on any endpoint, independent of which statistical or machine-learning method is applied to it.</p>
+        <p>Other limitations: a single cohort with no external replication; PCPG's immune microenvironment has been described elsewhere as an "immune desert" (low CD4+/CD8+ infiltration), which may itself explain why single checkpoint genes show weak survival signal — there's less immune activity for a checkpoint to meaningfully gate; and the categorical pseudohypoxic/kinase-signaling/Wnt-altered molecular subtype (which would let the hypoxia finding be tested more directly) requires a supplementary table from the original 2017 Fishbein et al. paper that wasn't pulled for this pass.</p>
+        <p>Published reviews of this field explicitly call for multi-institutional pooling given how rare PCPG is — that, not a different algorithm, is what would meaningfully increase power here.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="data-code">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-kicker">06 · Data &amp; code</span>
+        <h2>Everything here is reproducible</h2>
+      </div>
+      <div class="prose">
+        <p>All code, the merged dataset, and the full numeric output (including this page's underlying <code>data.json</code>) are in the GitHub repository linked below. The pipeline runs end-to-end from a public API pull to these figures — nothing here depends on a private dataset.</p>
+      </div>
+      <p style="margin-top:18px;"><a href="https://github.com/layaprathiban-creator/-pcpg-checkpoint-research" id="repo-link">View the repository on GitHub →</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h3>Citations</h3>
+        <ul class="cite">
+          <li>Fishbein et al., <em>Cancer Cell</em>, 2017 — original TCGA-PCPG study</li>
+          <li>Cerami et al., <em>Cancer Discovery</em>, 2012; Gao et al., <em>Science Signaling</em>, 2013 — cBioPortal</li>
+          <li>Liu et al., <em>Cell</em>, 2018 — TCGA Pan-Cancer Clinical Data Resource (endpoint recommendations)</li>
+          <li>Xu et al., <em>Endocrine Reviews</em>, 2024 — Immune Landscape of PCPG</li>
+        </ul>
+      </div>
+      <div>
+        <h3>About this project</h3>
+        <p>An independent research screen, not affiliated with or endorsed by TCGA, cBioPortal, or the cited authors. Shared openly for anyone researching checkpoint biology in rare neuroendocrine tumors.</p>
+      </div>
+    </div>
+    <div class="bottom">
+      <span>Data accessed 2026-07-23 · page last updated 2026-08-08</span>
+      <span><a href="../">← Back to research index</a></span>
+    </div>
+  </div>
+</footer>
+
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+
+<script id="report-data" type="application/json">__REPORT_DATA_JSON__</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById('report-data').textContent);
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function fmt(n, d) { d = d === undefined ? 3 : d; if (n === null || n === undefined || isNaN(n)) return '—'; return Number(n).toFixed(d); }
+  function fmtP(n) { if (n === null || n === undefined) return '—'; return n < 0.0001 ? '<0.0001' : Number(n).toFixed(4); }
+
+  var GENE_COLOR = {
+    CD274: 'var(--c-blue)', PDCD1: 'var(--c-orange)', TIGIT: 'var(--c-aqua)',
+    LAG3: 'var(--c-yellow)', VSIR: 'var(--c-magenta)', CD276: 'var(--c-green)',
+    HHLA2: 'var(--c-violet)', PC1_composite: 'var(--c-red)'
+  };
+  var GENE_LABEL = {
+    CD274: 'CD274 (PD-L1)', PDCD1: 'PDCD1 (PD-1)', TIGIT: 'TIGIT', LAG3: 'LAG3',
+    VSIR: 'VSIR (VISTA)', CD276: 'CD276 (B7-H3)', HHLA2: 'HHLA2', PC1_composite: 'PC1 composite'
+  };
+  var GENE_ORDER = ['CD274', 'PDCD1', 'TIGIT', 'LAG3', 'VSIR', 'CD276', 'HHLA2', 'PC1_composite'];
+
+  var tooltip = document.getElementById('tooltip');
+  function showTooltip(x, y, html) {
+    tooltip.innerHTML = html;
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = (y - 10) + 'px';
+    tooltip.style.opacity = 1;
+  }
+  function hideTooltip() { tooltip.style.opacity = 0; }
+
+  /* ============== FOREST PLOT ============== */
+  (function renderForest() {
+    var host = document.getElementById('forest-chart');
+    var W = 880, rowH = 34, padTop = 10, padBottom = 34, padLeft = 130, padRight = 40;
+    var rows = DATA.cox.slice().sort(function (a, b) { return a.p_value - b.p_value; });
+    var H = padTop + padBottom + rows.length * rowH;
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H, role: 'img', 'aria-label': 'Forest plot of Cox hazard ratios' }, host);
+
+    var domainMin = 0.35, domainMax = 3.0;
+    function xScale(hr) {
+      var lo = Math.log(domainMin), hi = Math.log(domainMax);
+      return padLeft + (Math.log(hr) - lo) / (hi - lo) * (W - padLeft - padRight);
+    }
+    var ticks = [0.5, 1, 2, 3];
+    ticks.forEach(function (t) {
+      if (t < domainMin || t > domainMax) return;
+      var x = xScale(t);
+      el('line', { x1: x, x2: x, y1: padTop, y2: H - padBottom, class: t === 1 ? 'axis-line' : 'grid-line', 'stroke-dasharray': t === 1 ? '3,3' : 'none' }, svg);
+      var lbl = el('text', { x: x, y: H - padBottom + 18, 'text-anchor': 'middle', class: 'tick-label' }, svg);
+      lbl.textContent = t + '×';
+    });
+
+    rows.forEach(function (r, i) {
+      var y = padTop + i * rowH + rowH / 2;
+      var risk = r.hazard_ratio > 1;
+      var confident = (r.hr_lower_95 > 1) || (r.hr_upper_95 < 1);
+      var color = risk ? 'var(--div-pos)' : 'var(--div-neg)';
+
+      var name = el('text', { x: padLeft - 14, y: y + 4, 'text-anchor': 'end', class: 'tick-label', style: 'font-weight:600; font-size:12.5px;' }, svg);
+      name.textContent = r.gene;
+
+      var x1 = Math.max(padLeft, Math.min(W - padRight, xScale(Math.max(r.hr_lower_95, domainMin))));
+      var x2 = Math.min(W - padRight, Math.max(padLeft, xScale(Math.min(r.hr_upper_95, domainMax))));
+      el('line', { x1: x1, x2: x2, y1: y, y2: y, stroke: color, 'stroke-width': 2, opacity: confident ? 0.9 : 0.45 }, svg);
+
+      var cx = xScale(Math.max(domainMin, Math.min(domainMax, r.hazard_ratio)));
+      var dot = el('circle', { cx: cx, cy: y, r: 5, fill: confident ? color : 'var(--surface)', stroke: color, 'stroke-width': 2 }, svg);
+      var hit = el('rect', { x: cx - 12, y: y - 12, width: 24, height: 24, fill: 'transparent' }, svg);
+      [dot, hit].forEach(function (node) {
+        node.style.cursor = 'default';
+        node.addEventListener('pointerenter', function (ev) {
+          var rect = host.getBoundingClientRect();
+          showTooltip(ev.clientX - rect.left + host.getBoundingClientRect().left, ev.clientY,
+            '<div class="tt-head">' + r.gene + '</div>' +
+            '<div class="tt-row"><span class="tt-label">HR</span><span class="tt-val">' + fmt(r.hazard_ratio) + '</span></div>' +
+            '<div class="tt-row"><span class="tt-label">95% CI</span><span class="tt-val">' + fmt(r.hr_lower_95) + '–' + fmt(r.hr_upper_95) + '</span></div>' +
+            '<div class="tt-row"><span class="tt-label">p</span><span class="tt-val">' + fmtP(r.p_value) + '</span></div>' +
+            '<div class="tt-row"><span class="tt-label">BH q</span><span class="tt-val">' + fmtP(r.bh_adjusted_p) + '</span></div>');
+        });
+        node.addEventListener('pointermove', function (ev) { showTooltip(ev.pageX, ev.pageY, tooltip.innerHTML); });
+        node.addEventListener('pointerleave', hideTooltip);
+      });
+    });
+    var xlabel = el('text', { x: (padLeft + W - padRight) / 2, y: H - 4, 'text-anchor': 'middle', class: 'tick-label' }, svg);
+    xlabel.textContent = 'Hazard ratio (log scale)';
+  })();
+
+  /* ============== KM VIEWER ============== */
+  var kmState = { gene: 'CD274' };
+  function renderKmTabs() {
+    var bar = document.getElementById('km-tabs');
+    bar.innerHTML = '';
+    GENE_ORDER.forEach(function (g) {
+      var btn = document.createElement('button');
+      btn.className = 'tab';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', g === kmState.gene ? 'true' : 'false');
+      var dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = GENE_COLOR[g];
+      btn.appendChild(dot);
+      btn.appendChild(document.createTextNode(g === 'PC1_composite' ? 'Composite (PC1)' : g));
+      btn.addEventListener('click', function () { kmState.gene = g; renderKmTabs(); renderKm(); });
+      bar.appendChild(btn);
+    });
+  }
+  function renderKm() {
+    var host = document.getElementById('km-chart');
+    host.innerHTML = '';
+    var g = kmState.gene;
+    var d = DATA.km[g];
+    var W = 880, H = 340, padTop = 16, padBottom = 40, padLeft = 46, padRight = 20;
+    var maxTime = Math.max.apply(null, d.high.points.concat(d.low.points).map(function (p) { return p[0]; }));
+    function xS(t) { return padLeft + t / maxTime * (W - padLeft - padRight); }
+    function yS(s) { return padTop + (1 - s) * (H - padTop - padBottom); }
+
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H, role: 'img', 'aria-label': 'Kaplan-Meier curve for ' + g }, host);
+
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (s) {
+      var y = yS(s);
+      el('line', { x1: padLeft, x2: W - padRight, y1: y, y2: y, class: 'grid-line' }, svg);
+      var t = el('text', { x: padLeft - 8, y: y + 4, 'text-anchor': 'end', class: 'tick-label' }, svg);
+      t.textContent = Math.round(s * 100) + '%';
+    });
+    var xticks = 6;
+    for (var i = 0; i <= xticks; i++) {
+      var tv = Math.round(maxTime * i / xticks);
+      var x = xS(tv);
+      var t2 = el('text', { x: x, y: H - padBottom + 18, 'text-anchor': 'middle', class: 'tick-label' }, svg);
+      t2.textContent = tv;
+    }
+    el('line', { x1: padLeft, x2: padLeft, y1: padTop, y2: H - padBottom, class: 'axis-line' }, svg);
+    el('line', { x1: padLeft, x2: W - padRight, y1: H - padBottom, y2: H - padBottom, class: 'axis-line' }, svg);
+    var xl = el('text', { x: (padLeft + W - padRight) / 2, y: H - 6, 'text-anchor': 'middle', class: 'tick-label' }, svg);
+    xl.textContent = 'Months since diagnosis';
+
+    function drawStep(points, color, dashed) {
+      var d0 = 'M ' + xS(points[0][0]) + ' ' + yS(points[0][1]);
+      for (var i = 1; i < points.length; i++) {
+        var prev = points[i - 1], cur = points[i];
+        d0 += ' L ' + xS(cur[0]) + ' ' + yS(prev[1]);
+        d0 += ' L ' + xS(cur[0]) + ' ' + yS(cur[1]);
+      }
+      var last = points[points.length - 1];
+      d0 += ' L ' + xS(maxTime) + ' ' + yS(last[1]);
+      el('path', { d: d0, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-dasharray': dashed ? '5,4' : 'none', 'stroke-linejoin': 'round' }, svg);
+    }
+    function valueAt(points, t) {
+      var v = 1;
+      for (var i = 0; i < points.length; i++) { if (points[i][0] <= t) v = points[i][1]; else break; }
+      return v;
+    }
+    function drawCensors(points, censors, color) {
+      censors.forEach(function (t) {
+        var s = valueAt(points, t);
+        el('line', { x1: xS(t), x2: xS(t), y1: yS(s) - 5, y2: yS(s) + 5, stroke: color, 'stroke-width': 1.5 }, svg);
+      });
+    }
+
+    drawStep(d.high.points, 'var(--brand)', false);
+    drawStep(d.low.points, 'var(--ink-3)', true);
+    drawCensors(d.high.points, d.high.censors, 'var(--brand)');
+    drawCensors(d.low.points, d.low.censors, 'var(--ink-3)');
+
+    /* crosshair */
+    var hair = el('line', { x1: 0, x2: 0, y1: padTop, y2: H - padBottom, stroke: 'var(--ink-3)', 'stroke-width': 1, opacity: 0 }, svg);
+    var hit = el('rect', { x: padLeft, y: padTop, width: W - padLeft - padRight, height: H - padTop - padBottom, fill: 'transparent' }, svg);
+    hit.addEventListener('pointermove', function (ev) {
+      var rect = svg.getBoundingClientRect();
+      var px = (ev.clientX - rect.left) / rect.width * W;
+      var t = Math.max(0, Math.min(maxTime, (px - padLeft) / (W - padLeft - padRight) * maxTime));
+      hair.setAttribute('x1', xS(t)); hair.setAttribute('x2', xS(t)); hair.setAttribute('opacity', 1);
+      var sh = valueAt(d.high.points, t), sl = valueAt(d.low.points, t);
+      showTooltip(ev.pageX, ev.pageY,
+        '<div class="tt-head">' + Math.round(t) + ' months</div>' +
+        '<div class="tt-row"><span class="tt-label">High ' + g + '</span><span class="tt-val">' + Math.round(sh * 100) + '%</span></div>' +
+        '<div class="tt-row"><span class="tt-label">Low ' + g + '</span><span class="tt-val">' + Math.round(sl * 100) + '%</span></div>');
+    });
+    hit.addEventListener('pointerleave', function () { hair.setAttribute('opacity', 0); hideTooltip(); });
+
+    var lr = DATA.logrank.filter(function (r) { return r.gene === g; })[0];
+    var legend = document.getElementById('km-legend');
+    legend.innerHTML = '';
+    var kHigh = document.createElement('span'); kHigh.className = 'key';
+    kHigh.innerHTML = '<span class="swatch" style="background:var(--brand)"></span>High ' + (d.high.n) + ' pts, ' + d.high.events + ' events';
+    var kLow = document.createElement('span'); kLow.className = 'key';
+    kLow.innerHTML = '<span class="swatch dashed" style="color:var(--ink-3)"></span>Low ' + (d.low.n) + ' pts, ' + d.low.events + ' events';
+    legend.appendChild(kHigh); legend.appendChild(kLow);
+    if (lr) {
+      var stat = document.createElement('span');
+      stat.className = 'badge ' + (lr.bh_adjusted_p < 0.05 ? '' : (lr.p_value < 0.05 ? 'warn' : 'muted'));
+      stat.textContent = 'log-rank p=' + fmtP(lr.p_value) + ' · BH q=' + fmtP(lr.bh_adjusted_p);
+      legend.appendChild(stat);
+    } else if (g === 'PC1_composite') {
+      var comp = DATA.composite.filter(function (r) { return r.composite === 'PC1_composite'; })[0];
+      var stat2 = document.createElement('span'); stat2.className = 'badge muted';
+      stat2.textContent = 'log-rank p=' + fmtP(comp.logrank_p_value);
+      legend.appendChild(stat2);
+    }
+  }
+  renderKmTabs();
+  renderKm();
+
+  /* ============== RESULTS TABLE ============== */
+  (function renderTable() {
+    var lr = DATA.logrank, cox = DATA.cox;
+    var rows = lr.map(function (r) {
+      var c = cox.filter(function (x) { return x.gene === r.gene; })[0] || {};
+      return {
+        gene: r.gene, logrank_p: r.p_value, bh_adjusted_p_lr: r.bh_adjusted_p,
+        cox_hr: c.hazard_ratio, cox_lo: c.hr_lower_95, cox_hi: c.hr_upper_95,
+        cox_p: c.p_value, bh_adjusted_p_cox: c.bh_adjusted_p
+      };
+    });
+    var sortKey = 'logrank_p', asc = true;
+    var thead = document.querySelector('#results-table thead');
+    var tbody = document.querySelector('#results-table tbody');
+
+    function render() {
+      rows.sort(function (a, b) {
+        var av = a[sortKey], bv = b[sortKey];
+        if (sortKey === 'gene') return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+        return asc ? av - bv : bv - av;
+      });
+      tbody.innerHTML = '';
+      rows.forEach(function (r) {
+        var tr = document.createElement('tr');
+        var geneTd = document.createElement('td');
+        var wrap = document.createElement('span'); wrap.className = 'gene-cell';
+        var dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = GENE_COLOR[r.gene];
+        var txt = document.createElement('span'); txt.textContent = r.gene;
+        wrap.appendChild(dot); wrap.appendChild(txt); geneTd.appendChild(wrap);
+        tr.appendChild(geneTd);
+        [
+          fmtP(r.logrank_p), fmtP(r.bh_adjusted_p_lr),
+          fmt(r.cox_hr) + ' (' + fmt(r.cox_lo) + '–' + fmt(r.cox_hi) + ')',
+          fmtP(r.cox_p), fmtP(r.bh_adjusted_p_cox)
+        ].forEach(function (v) {
+          var td = document.createElement('td'); td.className = 'tabular'; td.textContent = v; tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      thead.querySelectorAll('th').forEach(function (th) {
+        th.classList.toggle('sorted', th.dataset.key === sortKey);
+        th.classList.toggle('asc', th.dataset.key === sortKey && asc);
+      });
+    }
+    thead.querySelectorAll('th').forEach(function (th) {
+      th.addEventListener('click', function () {
+        if (sortKey === th.dataset.key) asc = !asc; else { sortKey = th.dataset.key; asc = true; }
+        render();
+      });
+    });
+    render();
+  })();
+
+  /* ============== HYPOXIA HEATMAP ============== */
+  (function renderHeatmap() {
+    var host = document.getElementById('heatmap-chart');
+    var genes = ['CD274', 'PDCD1', 'TIGIT', 'LAG3', 'VSIR', 'CD276', 'HHLA2'];
+    var scores = ['BUFFA_HYPOXIA_SCORE', 'RAGNUM_HYPOXIA_SCORE', 'WINTER_HYPOXIA_SCORE'];
+    var scoreLabel = { BUFFA_HYPOXIA_SCORE: 'Buffa', RAGNUM_HYPOXIA_SCORE: 'Ragnum', WINTER_HYPOXIA_SCORE: 'Winter' };
+    var lookup = {};
+    DATA.hypoxia_correlation.forEach(function (r) { lookup[r.gene + '|' + r.hypoxia_score] = r; });
+
+    var cell = 76, rowLabelW = 100, colHeadH = 26, padTop = 10;
+    var W = rowLabelW + scores.length * cell + 10;
+    var H = padTop + colHeadH + genes.length * cell;
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H, role: 'img', 'aria-label': 'Heatmap of gene expression vs hypoxia score correlation' }, host);
+
+    scores.forEach(function (s, ci) {
+      var x = rowLabelW + ci * cell + cell / 2;
+      var t = el('text', { x: x, y: padTop + 16, 'text-anchor': 'middle', class: 'tick-label', style: 'font-weight:600;' }, svg);
+      t.textContent = scoreLabel[s];
+    });
+    genes.forEach(function (g, ri) {
+      var y = padTop + colHeadH + ri * cell;
+      el('circle', { cx: 10, cy: y + cell / 2, r: 4, fill: GENE_COLOR[g] }, svg);
+      var name = el('text', { x: rowLabelW - 10, y: y + cell / 2 + 4, 'text-anchor': 'end', class: 'tick-label', style: 'font-weight:600;' }, svg);
+      name.textContent = g;
+
+      scores.forEach(function (s, ci) {
+        var x = rowLabelW + ci * cell;
+        var r = lookup[g + '|' + s];
+        var rho = r ? r.spearman_rho : 0;
+        var t = Math.max(-1, Math.min(1, rho));
+        var color = t >= 0
+          ? 'color-mix(in srgb, var(--div-pos) ' + Math.round(Math.abs(t) * 85) + '%, var(--surface))'
+          : 'color-mix(in srgb, var(--div-neg) ' + Math.round(Math.abs(t) * 85) + '%, var(--surface))';
+        var rect = el('rect', {
+          x: x + 2, y: y + 2, width: cell - 4, height: cell - 4, rx: 6, fill: color,
+          stroke: (r && r.significant_after_correction) ? 'var(--ink)' : 'var(--border)',
+          'stroke-width': (r && r.significant_after_correction) ? 1.5 : 1
+        }, svg);
+        var label = el('text', { x: x + cell / 2, y: y + cell / 2 + 4, 'text-anchor': 'middle', style: 'font-size:12px; font-weight:600;', fill: Math.abs(t) > 0.45 ? '#fff' : 'var(--ink)' }, svg);
+        label.textContent = fmt(rho, 2);
+        rect.style.cursor = 'default';
+        rect.addEventListener('pointerenter', function (ev) {
+          showTooltip(ev.pageX, ev.pageY,
+            '<div class="tt-head">' + g + ' × ' + scoreLabel[s] + '</div>' +
+            '<div class="tt-row"><span class="tt-label">ρ</span><span class="tt-val">' + fmt(rho, 3) + '</span></div>' +
+            '<div class="tt-row"><span class="tt-label">p</span><span class="tt-val">' + fmtP(r ? r.p_value : null) + '</span></div>' +
+            '<div class="tt-row"><span class="tt-label">BH q</span><span class="tt-val">' + fmtP(r ? r.bh_adjusted_p : null) + '</span></div>');
+        });
+        rect.addEventListener('pointermove', function (ev) { showTooltip(ev.pageX, ev.pageY, tooltip.innerHTML); });
+        rect.addEventListener('pointerleave', hideTooltip);
+      });
+    });
+  })();
+
+  /* ============== ADJUSTED COX MINI-CHART ============== */
+  (function renderAdjust() {
+    var host = document.getElementById('adjust-chart');
+    var genes = ['CD276', 'PDCD1', 'CD274'];
+    var unadj = { CD276: 1.648, PDCD1: 1.472, CD274: 0.658 };
+    var adjLookup = {};
+    DATA.hypoxia_adjusted_cox.forEach(function (r) { adjLookup[r.gene] = r; });
+
+    var W = 400, rowH = 56, padTop = 6, padLeft = 90, padRight = 20;
+    var H = padTop + genes.length * rowH + 26;
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H }, host);
+    var domainMin = 0.4, domainMax = 2.2;
+    function xS(hr) { var lo = Math.log(domainMin), hi = Math.log(domainMax); return padLeft + (Math.log(hr) - lo) / (hi - lo) * (W - padLeft - padRight); }
+    el('line', { x1: xS(1), x2: xS(1), y1: padTop, y2: H - 24, class: 'axis-line', 'stroke-dasharray': '3,3' }, svg);
+
+    genes.forEach(function (g, i) {
+      var yBase = padTop + i * rowH;
+      var name = el('text', { x: padLeft - 12, y: yBase + rowH / 2 + 4, 'text-anchor': 'end', style: 'font-weight:600; font-size:12.5px;', class: 'tick-label' }, svg);
+      name.textContent = g;
+      var adj = adjLookup[g];
+      [{ y: yBase + 16, hr: unadj[g], label: 'unadjusted', op: 0.45 },
+       { y: yBase + 38, hr: adj.adjusted_hazard_ratio, label: 'hypoxia-adjusted', op: 0.95 }].forEach(function (row) {
+        var color = row.hr > 1 ? 'var(--div-pos)' : 'var(--div-neg)';
+        el('circle', { cx: xS(row.hr), cy: row.y, r: 5, fill: color, opacity: row.op }, svg);
+        var lbl = el('text', { x: xS(row.hr), y: row.y - 9, 'text-anchor': 'middle', style: 'font-size:10.5px;', class: 'tick-label' }, svg);
+        lbl.textContent = row.label + ' ' + fmt(row.hr, 2);
+      });
+    });
+    var xl = el('text', { x: (padLeft + W - padRight) / 2, y: H - 6, 'text-anchor': 'middle', class: 'tick-label' }, svg);
+    xl.textContent = 'Hazard ratio';
+  })();
+
+  /* theme-less: relies on prefers-color-scheme only; no toggle UI needed for this report */
+})();
+</script>
+</body>
+</html>
